@@ -1,0 +1,8 @@
+_in/
+node_modules/
+lib/*.json
+!lib/*.enc
+_private/
+*.docx
+build/checklists.json
+build/build_clauses.py

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="契約審閱">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="manifest" href="manifest.json">
+<title>契約審閱台</title>
+<style>
+:root{--segbg:#e3e3e8;--bg:#f2f2f7;--card:#fff;--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.2);--lab:#000;--lab2:rgba(60,60,67,.62);--lab3:rgba(60,60,67,.32);--sep:rgba(60,60,67,.16);--acc:#2f6bff;--ok:#1f9d55;--bad:#e5484d;--warn:#e8890c;--low:#c99a1a;--vio:#7e57c2;--hl:rgba(255,204,0,.28);--obl:#1d5fd6;--neg:#d22d33;--perm:#138a4a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--segbg:#1f1f22;--bg:#000;--card:#1c1c1e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.36);--lab:#fff;--lab2:rgba(235,235,245,.62);--lab3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.55);--acc:#5b8cff;--hl:rgba(255,204,0,.22);--obl:#7aa7ff;--neg:#ff6b6f;--perm:#4fd18b}}
+:root[data-theme=dark]{--segbg:#1f1f22;--bg:#000;--card:#1c1c1e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.36);--lab:#fff;--lab2:rgba(235,235,245,.62);--lab3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.55);--acc:#5b8cff;--hl:rgba(255,204,0,.22);--obl:#7aa7ff;--neg:#ff6b6f;--perm:#4fd18b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--lab);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+#app{max-width:820px;margin:0 auto;min-height:100svh;padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.nav .back{color:var(--acc);font-size:17px;display:flex;align-items:center;gap:2px;min-width:64px;padding:6px 4px}
+.nav .ttl{flex:1;text-align:center;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .r{min-width:64px;text-align:right;color:var(--acc);font-size:16px;font-weight:600;padding:6px 4px}
+.big{font-size:32px;font-weight:800;letter-spacing:-.3px;padding:6px 18px 2px}
+.sub{color:var(--lab2);font-size:14.5px;padding:0 18px 12px;line-height:1.55}
+.sec{display:flex;align-items:baseline;justify-content:space-between;padding:18px 18px 8px}.sec h2{font-size:20px;font-weight:700}.sec small{color:var(--lab2);font-size:13px}
+.card{background:var(--card);border-radius:14px;margin:0 16px 12px;overflow:hidden}
+.pad{padding:14px 16px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 16px;border-top:.5px solid var(--sep)}.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:16px;font-weight:600}.row .t small{display:block;color:var(--lab2);font-size:13px;line-height:1.45}
+.chev{width:8px;height:13px;flex:none;opacity:.35}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);margin:0 16px 10px;padding:14px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.btn.sec2{background:var(--card);color:var(--acc)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--fill);color:var(--lab2);white-space:nowrap}
+.sev{color:#fff}.sev.s0{background:var(--bad)}.sev.s1{background:var(--warn)}.sev.s2{background:var(--low)}.sev.s3{background:var(--fill2);color:var(--lab2)}
+.seg{display:flex;background:var(--segbg);border-radius:9px;padding:2px;margin:0 16px 12px;position:sticky;top:calc(env(safe-area-inset-top) + 52px);z-index:9}
+.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px;font-weight:600;color:var(--lab2)}
+.seg button.on{background:var(--card);color:var(--lab);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.flt{display:flex;gap:6px;flex-wrap:wrap;margin:0 16px 10px}.flt button{font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--fill);color:var(--lab2)}.flt button.on{background:var(--acc);color:#fff}
+.empty{color:var(--lab2);text-align:center;padding:30px 20px;font-size:15px}
+.src{color:var(--lab3);font-size:12px;text-align:center;padding:16px 20px 30px;line-height:1.6}
+.stats{display:flex;gap:8px;margin:0 16px 12px}.stat{flex:1;background:var(--card);border-radius:14px;padding:10px 12px;text-align:left}
+.stat b{display:block;font-size:24px;font-weight:800;line-height:1.1}.stat small{font-size:12px;color:var(--lab2);font-weight:600}
+.stat.s0 b{color:var(--bad)}.stat.s1 b{color:var(--warn)}.stat.s2 b{color:var(--low)}
+/* 問題卡 */
+.iss{padding:14px 16px;border-top:.5px solid var(--sep)}.iss:first-child{border-top:0}
+.iss .h{display:flex;gap:8px;align-items:flex-start}.iss .h b{font-size:16px;line-height:1.45;flex:1}
+.iss .q{margin-top:8px;font-size:14px;line-height:1.6;color:var(--lab2);background:var(--fill);border-radius:10px;padding:8px 10px;font-family:ui-serif,Georgia,serif}
+.iss .q mark{background:var(--hl);color:var(--lab);border-radius:3px;padding:0 1px}
+.iss .d{margin-top:8px;font-size:14.5px;line-height:1.6}
+.iss .s{margin-top:6px;font-size:12px;color:var(--lab3);line-height:1.5}
+.iss .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.iss .a button{font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--fill);color:var(--acc)}
+.iss .a button.st{color:var(--lab2)}.iss .a button.st.done{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.iss .a button.st.na{color:var(--lab3);text-decoration:line-through}
+.iss.done{opacity:.55}
+/* 速讀 */
+.tools{display:flex;gap:8px;margin:0 16px 10px;align-items:center}
+.search{flex:1;background:var(--fill);border:0;border-radius:10px;padding:8px 12px;font-size:15px;outline:none}
+.tog{font-size:13px;font-weight:700;padding:7px 11px;border-radius:999px;background:var(--fill);color:var(--lab2);white-space:nowrap}.tog.on{background:var(--acc);color:#fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:0 18px 10px;font-size:12px;color:var(--lab2)}
+.art{margin:14px 16px 6px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;width:calc(100% - 32px);text-align:left}
+.art .n{color:var(--acc);white-space:nowrap}.art .c{margin-left:auto;font-size:12px;color:var(--lab3);font-weight:600}
+.cl{display:flex;gap:10px;padding:10px 14px;border-top:.5px solid var(--sep);scroll-margin-top:120px}.cl:first-child{border-top:0}
+.cl .ref{flex:none;min-width:40px;font:700 13px/1.6 ui-monospace,Menlo,monospace;color:var(--lab2)}
+.cl .bd{flex:1;min-width:0}
+.cl .tx{font-size:15px;line-height:1.7;font-family:ui-serif,Georgia,"PingFang TC",serif;word-wrap:break-word}
+.cl .tx .more{color:var(--acc);font-family:-apple-system,sans-serif;font-size:13px;font-weight:700}
+.cl .ty{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:3px}.cl .ty span{font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--fill);color:var(--lab2)}
+.cl .ib{flex:none;align-self:flex-start;font-size:12px;font-weight:800;border-radius:999px;min-width:22px;height:22px;padding:0 6px;color:#fff}
+.cl.flash{animation:fl 1.6s ease}@keyframes fl{0%,40%{background:color-mix(in srgb,var(--acc) 18%,transparent)}100%{background:transparent}}
+.dt{text-decoration:underline dotted 1.5px;text-underline-offset:3px;cursor:pointer;font-weight:600}
+.m-o{color:var(--obl);font-weight:700}.m-n{color:var(--neg);font-weight:700}.m-p{color:var(--perm);font-weight:700}
+.pd{background:var(--hl);border-radius:3px;padding:0 1px}
+.sh{background:rgba(47,107,255,.25);border-radius:3px}
+/* 表格 */
+.tb{width:100%;border-collapse:collapse;font-size:14px}.tb td{padding:9px 12px;border-top:.5px solid var(--sep);vertical-align:top}.tb tr:first-child td{border-top:0}
+.tb td.k{white-space:nowrap;font-weight:700;font:700 13px ui-monospace,Menlo,monospace;color:var(--acc)}.tb td.v{font-weight:800;white-space:nowrap}.tb td.c{color:var(--lab2);font-size:13px;line-height:1.5}
+.pr{display:block;width:100%;text-align:left;padding:10px 14px;border-top:.5px solid var(--sep)}.pr:first-child{border-top:0}.pr .k{font:700 13px ui-monospace,Menlo,monospace;color:var(--acc);margin-right:8px}.pr .v{font-weight:800}.pr .c{display:block;color:var(--lab2);font-size:13px;line-height:1.5;margin-top:2px}
+/* 清單 */
+.ck{display:flex;gap:12px;align-items:flex-start;padding:11px 16px;border-top:.5px solid var(--sep);width:100%;text-align:left}.ck:first-child{border-top:0}
+.ck i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--lab3);margin-top:1px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;color:#fff}
+.ck.on i{background:var(--ok);border-color:var(--ok)}.ck span{font-size:15px;line-height:1.5}
+/* 底部抽屜 */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:86svh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:8px 0 calc(env(safe-area-inset-bottom) + 20px);box-shadow:0 -8px 30px rgba(0,0,0,.2);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;max-width:820px;margin:0 auto}
+.sheet.on{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}.mask{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:49;opacity:0;pointer-events:none;transition:opacity .2s}.mask.on{opacity:1;pointer-events:auto}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--fill2);margin:0 auto 4px}.shtop{position:sticky;top:-8px;z-index:2;background:var(--card);padding:6px 0 2px;margin-top:-8px}.shx{position:absolute;right:12px;top:6px;color:var(--acc);font-weight:700;font-size:16px;padding:4px 6px}
+.sheet h3{font-size:18px;font-weight:800;padding:4px 18px 6px}.sheet .sp{padding:0 18px 10px;font-size:14px;color:var(--lab2);line-height:1.55}
+.lc{margin:0 14px 10px;border-radius:12px;background:var(--fill);padding:10px 12px}
+.lc .m{font-size:12px;font-weight:700;color:var(--lab2)}.lc .w{font-size:13.5px;margin:4px 0 6px;line-height:1.5}
+.lc .x{font:14px/1.65 ui-serif,Georgia,"PingFang TC",serif;white-space:pre-wrap}
+.lc .cp{font-size:12.5px;font-weight:700;color:var(--acc);margin-top:6px}
+textarea.paste{display:block;width:calc(100% - 32px);margin:0 16px 10px;min-height:180px;border:0;border-radius:14px;background:var(--card);padding:12px 14px;font-size:15px;line-height:1.6;outline:none;resize:vertical}
+.note{margin:0 16px 12px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--lab);font-size:13.5px;line-height:1.55}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;font-size:14px;font-weight:600;padding:10px 16px;border-radius:12px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1}
+.busy{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}.busy.on{display:flex}.busy div{background:var(--card);padding:16px 22px;border-radius:14px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="mask" id="mask"></div><div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div><div class="busy" id="busy"><div>分析中…</div></div>
+<input type="file" id="file" accept=".docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('cr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cr_'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('cr_'+k)}catch(e){}}};
+const CHEV='<svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const SEVN=['高','中','低','提示'],SEVI=s=>SEVN.indexOf(s);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const busy=on=>$('#busy').classList.toggle('on',on);
+let DOC=null, LIB=null, VIEW='home', TAB=LS.get('tab','iss');
+
+// ---------- 鑰匙與課程條款庫（加密） ----------
+(function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('k',m[1]);history.replaceState(null,'',location.pathname+location.search)}})();
+async function loadLib(){if(LIB)return LIB;const k=LS.get('k',null);if(!k)return null;
+  try{const b64=k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4);const kb=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+    const r=await fetch('lib.enc',{cache:'no-cache'});if(!r.ok)return null;const buf=new Uint8Array(await r.arrayBuffer());
+    const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('contract')},key,buf.slice(12));
+    LIB=JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());return LIB}catch(e){console.warn(e);return null}}
+
+// ---------- 讀檔 ----------
+async function loadPdfJs(){if(window.pdfjsLib)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+async function pdfText(buf){await loadPdfJs();const pdf=await pdfjsLib.getDocument({data:buf}).promise;let out='';
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();let line='',lastY=null;
+    for(const it of tc.items){const y=it.transform?Math.round(it.transform[5]):null;if(lastY!=null&&y!=null&&Math.abs(y-lastY)>2){out+=line.trimEnd()+'\n';line=''}line+=it.str;if(it.hasEOL){out+=line.trimEnd()+'\n';line='';}lastY=y}
+    out+=line+'\n\n'}return out}
+async function openFile(f){busy(true);try{const buf=await f.arrayBuffer();let paras,kind;
+    if(/\.docx$/i.test(f.name)){paras=await CR.readDocx(buf,JSZip);kind='docx'}
+    else if(/\.pdf$/i.test(f.name)){const t=await pdfText(buf);if(t.replace(/\s/g,'').length<200){busy(false);toast('這份 PDF 沒有文字層（可能是掃描檔），請改用 Word 檔或貼上文字');return}paras=CR.textParas(t);kind='pdf'}
+    else{paras=CR.textParas(new TextDecoder().decode(buf));kind='text'}
+    setDoc({name:f.name,kind,buf:kind==='docx'?buf:null,paras})}catch(e){console.error(e);toast('讀不到這個檔案：'+e.message)}busy(false)}
+function setDoc(d){d.r=CR.review(d.paras);d.id=(d.name+'|'+d.paras.length+'|'+(d.paras[1]||d.paras[0]||{}).text?.slice(0,30)).replace(/\s/g,'');DOC=d;
+  const rec=LS.get('recent',[]).filter(x=>x.id!==d.id);rec.unshift({id:d.id,name:d.name,kind:d.kind,at:Date.now(),n:d.r.issues.length,paras:d.paras.map(p=>({text:p.text,label:p.label,pi:p.pi}))});
+  while(JSON.stringify(rec).length>1.5e6&&rec.length>1)rec.pop();LS.set('recent',rec.slice(0,8));VIEW='doc';render();scrollTo(0,0)}
+
+// ---------- 畫面 ----------
+function frame(title,body,o={}){return `<div class="nav">${o.back?`<button class="back" data-go="home"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>首頁</button>`:'<span class="r"></span>'}<div class="ttl">${o.big?'':esc(title)}</div>${o.right||'<span class="r"></span>'}</div>${o.big?`<div class="big">${esc(title)}</div>`:''}${body}`}
+function render(){$('#app').innerHTML=VIEW==='home'?HOME():VIEW==='paste'?PASTE():DOCV();bind()}
+
+function HOME(){const rec=LS.get('recent',[]);
+  return frame('契約審閱台',`<div class="sub">打開一份契約，程式會整理出條款結構、期間、定義詞，並逐條標出常見的審閱問題。每一則問題都指向原文，修改建議只引用課程範本的原文。<b>檔案只在這台裝置上處理，不會上傳。</b></div>
+  <button class="btn" data-act="open">開啟 Word／PDF／文字檔</button>
+  <button class="btn sec2" data-go="paste">貼上契約文字</button>
+  ${rec.length?`<div class="sec"><h2>最近審閱</h2><small><button data-act="clear" style="color:var(--acc);font-size:13px">清除紀錄</button></small></div><div class="card">${rec.map(x=>`<button class="row" data-recent="${esc(x.id)}"><span class="t"><b>${esc(x.name)}</b><small>${new Date(x.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}・${x.n} 則提醒${x.kind==='docx'?'':'・'+x.kind.toUpperCase()}</small></span>${CHEV}</button>`).join('')}</div>`:''}
+  <div id="libhome"></div>
+  <div class="sec"><h2>怎麼讀一份契約</h2></div>
+  <div class="card pad" style="font-size:14.5px;line-height:1.7">課程講義的審閱原則，對應到這個工具的位置：<br>
+  <b>目的 why</b>：前言、第一條 → 「速讀」最上面<br><b>各當事方 who</b>：開頭當事人段 → 「問題」裡的當事人資訊<br><b>關鍵利益 what</b>：權利義務條款 → 速讀中<span class="m-o">shall</span>／<span class="m-n">shall not</span>／<span class="m-p">may</span> 上色<br><b>時間 when</b>：→ 「期間・定義」表<br><b>成本 how much</b>：價金、責任上限、補償 → 條款標籤<br><b>程序 how</b>：通知、終止、爭議解決 → 條款標籤<br>
+  <span style="color:var(--lab3);font-size:12.5px">出處：課程講義 Notes 1 第一課「合約草擬與審閱原則」</span></div>
+  <div class="src">審閱結果是程式依關鍵字與規則偵測，作為檢查清單使用；是否構成風險、要不要改，仍需依交易背景與準據法判斷。</div>`,{big:true})}
+
+function PASTE(){return frame('貼上契約文字',`<div class="sub">從 PDF 或網頁複製整份契約貼進來。條號（1.1、(a)、第一條）要保留在每段開頭，結構才會正確。</div>
+  <textarea class="paste" id="ptxt" placeholder="This Agreement is made on …"></textarea><button class="btn" data-act="paste">開始審閱</button>`,{back:true})}
+
+function DOCV(){const r=DOC.r,cnt=[0,0,0,0];r.issues.forEach(x=>cnt[SEVI(x.sev)]++);const st=LS.get('st:'+DOC.id,{});const open=r.issues.filter(x=>!st[x.id]).length;
+  const tabs=[['iss','問題'],['read','速讀'],['tbl','期間・定義'],['ck','清單']];
+  return frame(DOC.name,`<div class="sub" style="padding-top:2px">${esc(r.kindName)}・${r.blocks.filter(b=>b.kind==='para').length} 段・${Object.keys(r.defs).length} 個定義詞・待處理 ${open} 則</div>
+  <div class="stats">${['高','中','低','提示'].map((s,i)=>`<button class="stat s${i}" data-sev="${i}"><b>${cnt[i]}</b><small>${s==='提示'?'提示':s+'風險'}</small></button>`).join('')}</div>
+  <div class="seg">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="tab">${T[TAB]()}</div>`,
+  {back:true,right:`<button class="r" data-act="export">${DOC.kind==='docx'?'匯出':'匯出'}</button>`})}
+
+const T={};
+// 問題
+T.iss=()=>{const r=DOC.r,st=LS.get('st:'+DOC.id,{}),f=LS.get('sevf',-1);
+  const list=r.issues.filter(x=>f<0||SEVI(x.sev)===f);
+  return `<div class="flt">${[[-1,'全部'],[0,'高'],[1,'中'],[2,'低'],[3,'提示']].map(([k,t])=>`<button data-sevf="${k}" class="${f===k?'on':''}">${t}</button>`).join('')}</div>
+  ${list.length?`<div class="card">${list.map(x=>ISS(x,st[x.id])).join('')}</div>`:'<div class="empty">沒有這一級的提醒</div>'}
+  <div class="src">「高」代表條文本身可能矛盾或由一方單方決定；「中」是常見缺漏或不一致；「低」與「提示」是值得確認的地方。<br>程式以關鍵字偵測，可能漏抓，也可能誤報，請對照原文判斷。</div>`};
+function ISS(x,s){const r=DOC.r;const hl=t=>{let h=esc(t);for(const w of [...new Set(x.hits||[])].filter(Boolean).sort((a,b)=>b.length-a.length)){h=h.split(esc(w)).join('<mark>'+esc(w)+'</mark>')}return h};
+  const refs=x.where.map(i=>r.blocks[i]).filter(Boolean);
+  return `<div class="iss ${s==='done'||s==='na'?'done':''}" id="iss-${x.id}"><div class="h"><span class="pill sev s${SEVI(x.sev)}">${x.sev}</span><b>${esc(x.title)}</b></div>
+  ${x.quote?`<div class="q">${hl(x.quote)}</div>`:''}<div class="d">${esc(x.detail)}</div><div class="s">依據：${esc(x.src)}</div>
+  <div class="a">${refs.slice(0,4).map(b=>`<button data-jump="${b.i}">看 ${esc(b.ref||'原文')}</button>`).join('')}${(x.fix||[]).length?`<button data-fix="${x.id}">範本寫法</button>`:''}
+  <button class="st ${s||''}" data-st="${x.id}">${s==='done'?'✓ 已處理':s==='na'?'不適用':'標記'}</button></div></div>`}
+
+// 速讀
+const MODAL=/\b(shall not|may not|must not|will not|cannot|shall|must|will|may|is entitled to|undertakes? to|agrees? to)\b|(不得|不應|應|須|得)/g;
+T.read=()=>{const r=DOC.r,first=LS.get('first',false),q=(LS.get('q','')||'').trim();
+  const iss={};r.issues.forEach(x=>x.where.forEach(i=>(iss[i]=iss[i]||[]).push(x)));
+  const terms=Object.keys(r.defs).filter(t=>t.length>1).sort((a,b)=>b.length-a.length);
+  const tre=terms.length?new RegExp('(?<![A-Za-z])('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![A-Za-z])','g'):null;
+  const pr=/(?:\b(?:[a-z-]+\s)?\(\d+\)|\b\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen|fifteen|thirty|sixty|ninety))[\s-]*(?:calendar\s|business\s|working\s)?(?:days?|months?|years?|weeks?)\b|\b(?:forthwith|immediately)\b|(?:\d+|[一二三四五六七八九十百]+)\s*(?:日|天|個月|年)(?=內|前|後|以|之|起)/gi;
+  const deco=t=>{// 依序找出：定義詞、期間、助動詞、搜尋字
+    const marks=[];const push=(re,cls)=>{if(!re)return;re.lastIndex=0;let m;while((m=re.exec(t))){if(!m[0])break;marks.push([m.index,m.index+m[0].length,cls,m[0]])}};
+    if(q)push(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'sh');push(pr,'pd');push(tre,'dt');push(MODAL,'m');
+    marks.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);let out='',p=0;
+    for(const [a,b,c,w] of marks){if(a<p)continue;out+=esc(t.slice(p,a));
+      if(c==='m'){const k=/not|cannot|不得|不應/i.test(w)?'m-n':/may|得|entitled/i.test(w)&&!/須/.test(w)?'m-p':'m-o';out+=`<span class="${k}">${esc(w)}</span>`}
+      else if(c==='dt')out+=`<span class="dt" data-def="${esc(w)}">${esc(w)}</span>`;else out+=`<span class="${c}">${esc(w)}</span>`;p=b}
+    return out+esc(t.slice(p))};
+  let h='',cur=null,buf=[];const flush=()=>{if(buf.length)h+=`<div class="card">${buf.join('')}</div>`;buf=[]};
+  for(const b of r.blocks){if(q&&b.kind==='para'&&!b.text.toLowerCase().includes(q.toLowerCase()))continue;
+    if(b.kind==='head'){flush();h+=`<button class="art" data-fold="${b.i}"><span class="n">${b.art!=null?'第 '+b.art+' 條':''}</span>${esc(b.art!=null?b.title||b.text:b.text)}<span class="c">${iss[b.i]?'':''}</span></button>`;continue}
+    let t=b.text,more='';if(first&&!q){const m=t.match(/^[\s\S]{30,}?[.;。；](?=\s|$)/);if(m&&m[0].length<t.length-10){more=`<button class="more" data-exp="${b.i}"> …展開</button>`;t=m[0]}}
+    const is=iss[b.i]||[];const top=is.length?Math.min(...is.map(x=>SEVI(x.sev))):null;
+    const ty=(b.types||[]).filter(x=>x!=='definition').slice(0,3).map(x=>`<span>${esc(r.typeName[x])}</span>`).join('');
+    buf.push(`<div class="cl" id="b${b.i}"><span class="ref">${esc(b.label||'')}</span><div class="bd">${ty?`<div class="ty">${ty}</div>`:''}<div class="tx" data-full="${b.i}">${deco(t)}${more}</div></div>${is.length?`<button class="ib sev s${top}" data-isson="${b.i}">${is.length}</button>`:''}</div>`)}
+  flush();
+  return `<div class="tools"><input class="search" id="q" placeholder="搜尋條文" value="${esc(q)}"><button class="tog ${first?'on':''}" data-act="first">只看首句</button></div>
+  <div class="legend"><span><span class="m-o">shall／應</span> 義務</span><span><span class="m-n">shall not／不得</span> 禁止</span><span><span class="m-p">may／得</span> 權利</span><span><span class="pd">期間</span></span><span><span class="dt">定義詞</span>（點一下看定義）</span></div>${h||'<div class="empty">沒有符合的條文</div>'}`};
+
+// 期間・定義
+T.tbl=()=>{const r=DOC.r;const U={day:'天',month:'個月',year:'年',week:'週',now:'立即'};
+  const ps=r.periods.filter(p=>p.unit);
+  const usage=t=>r.blocks.filter(b=>b.kind==='para'&&b.text.includes(t)).length;
+  return `<div class="sec"><h2>期間</h2><small>${ps.length} 處</small></div><div class="card">${ps.map(p=>`<button class="pr" data-jump="${p.i}"><span class="k">${esc(p.ref||'—')}</span><span class="v">${p.unit==='now'?esc(p.raw):p.n+' '+U[p.unit]+(p.biz?'（工作日）':'')}</span><span class="c">${esc(p.ctx)}</span></button>`).join('')||'<div class="empty">沒有找到期間</div>'}</div>
+  <div class="sec"><h2>定義詞</h2><small>${Object.keys(r.defs).length} 個</small></div><div class="card"><table class="tb">${Object.values(r.defs).map(d=>{const b=r.blocks[d.at];const n=usage(d.term);return `<tr data-jump="${d.at}"><td class="k">${esc(b.ref||'—')}</td><td class="v">${esc(d.term)}</td><td class="c">出現 ${n} 段${n<=1?'・<b style="color:var(--warn)">定義後沒有再用到</b>':''}</td></tr>`}).join('')||'<tr><td class="c">沒有找到定義詞</td></tr>'}</table></div>
+  <div class="src">期間與定義詞都是從原文直接擷取。點一列可跳到原文。</div>`};
+
+// 清單
+const CKMAP={nda:['nda'],distribution:['msa','sourcing','resale','boilerplate'],service:['msa','boilerplate'],spa:['spa','boilerplate'],jv:['jv','boilerplate'],employment:['employment'],lease:['lease'],mou:['mou'],generic:['contract_structure','boilerplate']};
+T.ck=()=>{if(!LIB)return `<div class="empty">課程清單是加密內容，需要先用你的專屬連結開一次這個 App。</div>`;
+  const r=DOC.r,sel=LS.get('cksel:'+DOC.id,null)||CKMAP[r.kind]||['boilerplate'];const done=LS.get('ck:'+DOC.id,{});const all=Object.keys(LIB.checklists);
+  return `<div class="sub">依契約類型（${esc(r.kindName)}）預選講義中的審閱清單，可以自己加選。逐項確認後打勾。</div>
+  <div class="flt">${all.map(k=>`<button data-cks="${k}" class="${sel.includes(k)?'on':''}">${esc(LIB.checklists[k].title||k)}</button>`).join('')}</div>
+  ${sel.filter(k=>LIB.checklists[k]).map(k=>{const c=LIB.checklists[k];const its=c.items||[];const n=its.filter((_,j)=>done[k+':'+j]).length;
+    return `<div class="sec"><h2>${esc(c.title||k)}</h2><small>${n}/${its.length}・${esc(c.src||'')}</small></div><div class="card">${its.map((it,j)=>`<button class="ck ${done[k+':'+j]?'on':''}" data-ck="${k}:${j}"><i>${done[k+':'+j]?'✓':''}</i><span>${esc(typeof it==='string'?it:it.text||JSON.stringify(it))}</span></button>`).join('')}</div>`}).join('')}
+  <div class="src">清單條目照課程講義原文，未改寫。</div>`};
+
+// ---------- 抽屜 ----------
+function sheet(html){$('#sheet').innerHTML='<div class="shtop"><div class="grab"></div><button class="shx" data-close="1">完成</button></div>'+html;$('#sheet').classList.add('on');$('#mask').classList.add('on');$('#sheet').scrollTop=0}
+function closeSheet(){$('#sheet').classList.remove('on');$('#mask').classList.remove('on')}
+$('#mask').onclick=closeSheet;
+async function showFix(id){const x=DOC.r.issues.find(y=>y.id===id);const lib=await loadLib();
+  if(!lib){sheet(`<h3>範本寫法</h3><div class="sp">範本條款出自課程講義與範本契約（有版權，加密存放）。請先用你的專屬連結開一次這個 App。</div>`);return}
+  const T2={notices:'通知',assignment:'轉讓',change_of_control:'控制權變更',relationship:'當事人關係',third_party:'第三人權利',data_protection:'個資',survival:'存續',entire_agreement:'完整協議',amendment:'修改',severability:'可分割',waiver:'不棄權',counterparts:'副本',language:'語言',headings:'標題',order_of_precedence:'文件優先順序',governing_law:'準據法',arbitration:'仲裁',interim_relief:'保全救濟',force_majeure:'不可抗力',confidentiality_definition:'保密資訊定義',confidentiality_exceptions:'保密例外',confidentiality_term:'保密期間',return_destroy:'返還銷毀',liability_cap:'責任上限',exclusion_of_liability:'責任排除',indemnity:'補償',termination_breach:'違約終止',termination_convenience:'任意終止',term_renewal:'期間與續約',payment_late_interest:'付款與遲延利息',trade_controls:'貿易管制',anti_corruption:'反貪腐',ip:'智慧財產',non_compete:'競業禁止',non_solicit:'挖角禁止',full_final_settlement:'全部與最終和解'};
+  const parts=(x.fix||[]).map(t=>{const cs=(lib.topics[t]||[]);return `<div class="sec" style="padding-top:8px"><h2 style="font-size:16px">${esc(T2[t]||t)}</h2><small>${cs.length} 段</small></div>${cs.map((c,j)=>`<div class="lc"><div class="m">${esc(c.doc)}・第 ${c.page}${c.page_end&&c.page_end!==c.page?'–'+c.page_end:''} 頁・${esc(c.ref||'')}</div>${c.why?`<div class="w">${esc(c.why)}</div>`:''}<div class="x">${esc(c.text)}</div>${c.zh?`<div class="x" style="margin-top:6px;color:var(--lab2)">${esc(c.zh)}</div>`:''}<button class="cp" data-copy="${esc(t)}:${j}">複製這段</button></div>`).join('')||'<div class="sp">課程範本中沒有這個主題的寫法。</div>'}`}).join('');
+  sheet(`<h3>範本寫法</h3><div class="sp">以下都是課程範本契約的原文（逐字），標明文件與頁碼。範本立場未必與你的當事人相同，套用前要依交易調整。</div>${parts}`)}
+function showDef(term){const d=DOC.r.defs[term];if(!d)return;const b=DOC.r.blocks[d.at];
+  const n=DOC.r.blocks.filter(x=>x.kind==='para'&&x.text.includes(term)).length;
+  sheet(`<h3>${esc(term)}</h3><div class="sp">定義在 ${esc(b.ref||'第'+(b.i+1)+'段')}・全文出現 ${n} 段</div><div class="lc"><div class="x">${esc(b.text)}</div></div><button class="btn sec2" data-jump="${b.i}">跳到定義處</button>`)}
+function showIssues(bi){const is=DOC.r.issues.filter(x=>x.where.includes(+bi));const st=LS.get('st:'+DOC.id,{});sheet(`<h3>${esc(DOC.r.blocks[bi].ref||'這段')}的提醒</h3><div class="card" style="margin:0 0 10px;border-radius:0">${is.map(x=>ISS(x,st[x.id])).join('')}</div>`)}
+
+// ---------- 匯出 ----------
+async function exportDoc(){const r=DOC.r,st=LS.get('st:'+DOC.id,{});const its=r.issues.filter(x=>st[x.id]!=='na');
+  const txt=x=>`【${x.sev}】${x.title}\n${x.detail}\n依據：${x.src}`;
+  if(DOC.kind==='docx'&&DOC.buf){busy(true);try{const items=its.filter(x=>x.where.length).map(x=>({pi:r.blocks[x.where[0]].pi,text:txt(x)}));
+      const glob=its.filter(x=>!x.where.length);if(glob.length){const first=r.blocks.find(b=>b.pi!=null);items.push(...glob.map(x=>({pi:first.pi,text:txt(x)})))}
+      const o=await CR.exportComments(DOC.buf,items,JSZip,'契約審閱台');download(o.blob,DOC.name.replace(/\.docx$/i,'')+'_審閱意見.docx');toast(`已加入 ${o.added} 則 Word 批註`)}catch(e){console.error(e);toast('匯出失敗：'+e.message)}busy(false);return}
+  // 非 Word：產生審閱意見表（docx）
+  const z=new JSZip();const P=s=>`<w:p><w:r><w:t xml:space="preserve">${String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</w:t></w:r></w:p>`;const H=s=>`<w:p><w:pPr><w:spacing w:before="240"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</w:t></w:r></w:p>`;
+  const body=[H('審閱意見表：'+DOC.name),P(`契約類型：${r.kindName}；共 ${its.length} 則`)].concat(...its.map(x=>[H(`【${x.sev}】${x.title}`),P('位置：'+(x.where.map(i=>r.blocks[i].ref||'').filter(Boolean).join('、')||'全文')),...(x.quote?[P('原文：'+x.quote)]:[]),P('說明：'+x.detail),P('依據：'+x.src)])).join('');
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`);
+  download(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),DOC.name.replace(/\.\w+$/,'')+'_審閱意見表.docx');toast('已產生審閱意見表')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+
+// ---------- 事件 ----------
+function jump(i){if(TAB!=='read'){TAB='read';LS.set('tab',TAB);LS.set('q','');render()}closeSheet();const e=$('#b'+i)||$('[data-fold="'+i+'"]');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}}
+function bind(){
+  $$('[data-go]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.go;render();scrollTo(0,0)});
+  $$('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('tab',TAB);render()});
+  $$('[data-sevf]').forEach(b=>b.onclick=()=>{LS.set('sevf',+b.dataset.sevf);render()});
+  $$('[data-sev]').forEach(b=>b.onclick=()=>{LS.set('sevf',+b.dataset.sev);TAB='iss';LS.set('tab',TAB);render()});
+  const q=$('#q');if(q){q.oninput=()=>{clearTimeout(q._t);q._t=setTimeout(()=>{LS.set('q',q.value);const pos=q.selectionStart;$('#tab').innerHTML=T.read();bind();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)},250)}}
+  const lh=$('#libhome');if(lh&&!lh.dataset.on){lh.dataset.on=1;loadLib().then(l=>{if(l&&l.samples&&$('#libhome'))$('#libhome').innerHTML=`<div class="sec"><h2>練習：課程範本契約</h2><small>${l.samples.length} 份</small></div><div class="card">${l.samples.map(s=>`<button class="row" data-sample="${esc(s.id)}"><span class="t"><b>${esc(s.name)}</b><small>${esc(s.doc)}</small></span>${CHEV}</button>`).join('')}</div>`})}
+}
+document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-jump],[data-def]');if(!t)return;const d=t.dataset;
+  if(d.close){closeSheet()}
+  else if(d.act==='open'){$('#file').click()}
+  else if(d.act==='paste'){const v=$('#ptxt').value;if(v.trim().length<100){toast('內容太短');return}setDoc({name:'貼上的契約',kind:'text',buf:null,paras:CR.textParas(v)})}
+  else if(d.act==='clear'){if(confirm('清除這台裝置上的審閱紀錄？')){Object.keys(localStorage).filter(k=>/^cr_(recent|st:|ck:|cksel:)/.test(k)).forEach(k=>localStorage.removeItem(k));render()}}
+  else if(d.act==='first'){LS.set('first',!LS.get('first',false));render()}
+  else if(d.act==='export'){exportDoc()}
+  else if(d.recent){const x=LS.get('recent',[]).find(y=>y.id===d.recent);if(x){setDoc({name:x.name,kind:x.kind,buf:null,paras:x.paras});if(x.kind==='docx')toast('從紀錄開啟：要匯出 Word 批註請重新開啟原檔')}}
+  else if(d.sample){const l=await loadLib();const s=l.samples.find(y=>y.id===d.sample);setDoc({name:s.name,kind:'text',buf:null,paras:CR.textParas(s.text)})}
+  else if(d.jump!=null){jump(+d.jump)}
+  else if(d.def){showDef(d.def)}
+  else if(d.fix){showFix(d.fix)}
+  else if(d.isson!=null){showIssues(d.isson)}
+  else if(d.exp!=null){const b=DOC.r.blocks[+d.exp];const el=t.closest('.tx');LS.set('first',LS.get('first',false));el.textContent=b.text}
+  else if(d.st){const st=LS.get('st:'+DOC.id,{});st[d.st]=!st[d.st]?'done':st[d.st]==='done'?'na':undefined;if(!st[d.st])delete st[d.st];LS.set('st:'+DOC.id,st);const y=DOC.r.issues.find(z=>z.id===d.st);const el=$('#iss-'+d.st);if(el)el.outerHTML=ISS(y,st[d.st]);const sh=$('#sheet .iss#iss-'+d.st)}
+  else if(d.ck){const k='ck:'+DOC.id,v=LS.get(k,{});v[d.ck]=!v[d.ck];LS.set(k,v);$('#tab').innerHTML=T.ck()}
+  else if(d.cks){const r=DOC.r;let sel=LS.get('cksel:'+DOC.id,null)||CKMAP[r.kind]||['boilerplate'];sel=sel.includes(d.cks)?sel.filter(x=>x!==d.cks):[...sel,d.cks];LS.set('cksel:'+DOC.id,sel);$('#tab').innerHTML=T.ck()}
+  else if(d.copy){const [tp,j]=d.copy.split(':');const c=LIB.topics[tp][+j];try{await navigator.clipboard.writeText(c.text);toast('已複製')}catch(_){toast('無法複製')}}
+});
+$('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(f)};
+loadLib();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
