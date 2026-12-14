@@ -103,6 +103,7 @@ textarea.paste{display:block;width:calc(100% - 32px);margin:0 16px 10px;min-heig
 <div class="toast" id="toast"></div><div class="busy" id="busy"><div>分析中…</div></div>
 <input type="file" id="file" accept=".docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="/apps/unlock.js"></script>
 <script src="engine.js"></script>
 <script>
 'use strict';
@@ -116,13 +117,14 @@ const busy=on=>$('#busy').classList.toggle('on',on);
 let DOC=null, LIB=null, VIEW='home', TAB=LS.get('tab','iss');
 
 // ---------- 鑰匙與課程條款庫（加密） ----------
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-unlock]');if(!b||!window.KeyUnlock)return;e.preventDefault();const k=await KeyUnlock.ask('契約審閱台');if(k){LS.set('k',k);location.reload()}});
 (function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('k',m[1]);history.replaceState(null,'',location.pathname+location.search)}})();
 async function loadLib(){if(LIB)return LIB;const k=LS.get('k',null);if(!k)return null;
   try{const b64=k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4);const kb=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
     const r=await fetch('lib.enc',{cache:'no-cache'});if(!r.ok)return null;const buf=new Uint8Array(await r.arrayBuffer());
     const key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode('contract')},key,buf.slice(12));
-    LIB=JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());return LIB}catch(e){console.warn(e);return null}}
+    LIB=JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());return LIB}catch(e){console.warn(e);if(e&&e.name==='OperationError')LS.set('k',null);return null}}
 
 // ---------- 讀檔 ----------
 async function loadPdfJs(){if(window.pdfjsLib)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
@@ -216,7 +218,7 @@ T.tbl=()=>{const r=DOC.r;const U={day:'天',month:'個月',year:'年',week:'週'
 
 // 清單
 const CKMAP={nda:['nda'],distribution:['msa','sourcing','resale','boilerplate'],service:['msa','boilerplate'],spa:['spa','boilerplate'],jv:['jv','boilerplate'],employment:['employment'],lease:['lease'],mou:['mou'],generic:['contract_structure','boilerplate']};
-T.ck=()=>{if(!LIB)return `<div class="empty">課程清單是加密內容，需要先用你的專屬連結開一次這個 App。</div>`;
+T.ck=()=>{if(!LIB)return `<div class="empty">課程清單是加密內容，輸入解鎖碼一次即可在這支手機打開。<br><button data-unlock style="margin-top:14px;background:#2f6bff;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;border:0;font-size:15px">輸入解鎖碼</button></div>`;
   const r=DOC.r,sel=LS.get('cksel:'+DOC.id,null)||CKMAP[r.kind]||['boilerplate'];const done=LS.get('ck:'+DOC.id,{});const all=Object.keys(LIB.checklists);
   return `<div class="sub">依契約類型（${esc(r.kindName)}）預選講義中的審閱清單，可以自己加選。逐項確認後打勾。</div>
   <div class="flt">${all.map(k=>`<button data-cks="${k}" class="${sel.includes(k)?'on':''}">${esc(LIB.checklists[k].title||k)}</button>`).join('')}</div>
@@ -229,7 +231,7 @@ function sheet(html){$('#sheet').innerHTML='<div class="shtop"><div class="grab"
 function closeSheet(){$('#sheet').classList.remove('on');$('#mask').classList.remove('on')}
 $('#mask').onclick=closeSheet;
 async function showFix(id){const x=DOC.r.issues.find(y=>y.id===id);const lib=await loadLib();
-  if(!lib){sheet(`<h3>範本寫法</h3><div class="sp">範本條款出自課程講義與範本契約（有版權，加密存放）。請先用你的專屬連結開一次這個 App。</div>`);return}
+  if(!lib){sheet(`<h3>範本寫法</h3><div class="sp">範本條款出自課程講義與範本契約（有版權，加密存放）。輸入解鎖碼一次即可在這支手機打開。<br><button data-unlock style="margin-top:14px;background:#2f6bff;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;border:0;font-size:15px">輸入解鎖碼</button></div>`);return}
   const T2={notices:'通知',assignment:'轉讓',change_of_control:'控制權變更',relationship:'當事人關係',third_party:'第三人權利',data_protection:'個資',survival:'存續',entire_agreement:'完整協議',amendment:'修改',severability:'可分割',waiver:'不棄權',counterparts:'副本',language:'語言',headings:'標題',order_of_precedence:'文件優先順序',governing_law:'準據法',arbitration:'仲裁',interim_relief:'保全救濟',force_majeure:'不可抗力',confidentiality_definition:'保密資訊定義',confidentiality_exceptions:'保密例外',confidentiality_term:'保密期間',return_destroy:'返還銷毀',liability_cap:'責任上限',exclusion_of_liability:'責任排除',indemnity:'補償',termination_breach:'違約終止',termination_convenience:'任意終止',term_renewal:'期間與續約',payment_late_interest:'付款與遲延利息',trade_controls:'貿易管制',anti_corruption:'反貪腐',ip:'智慧財產',non_compete:'競業禁止',non_solicit:'挖角禁止',full_final_settlement:'全部與最終和解'};
   const parts=(x.fix||[]).map(t=>{const cs=(lib.topics[t]||[]);return `<div class="sec" style="padding-top:8px"><h2 style="font-size:16px">${esc(T2[t]||t)}</h2><small>${cs.length} 段</small></div>${cs.map((c,j)=>`<div class="lc"><div class="m">${esc(c.doc)}・第 ${c.page}${c.page_end&&c.page_end!==c.page?'–'+c.page_end:''} 頁・${esc(c.ref||'')}</div>${c.why?`<div class="w">${esc(c.why)}</div>`:''}<div class="x">${esc(c.text)}</div>${c.zh?`<div class="x" style="margin-top:6px;color:var(--lab2)">${esc(c.zh)}</div>`:''}<button class="cp" data-copy="${esc(t)}:${j}">複製這段</button></div>`).join('')||'<div class="sp">課程範本中沒有這個主題的寫法。</div>'}`}).join('');
   sheet(`<h3>範本寫法</h3><div class="sp">以下都是課程範本契約的原文（逐字），標明文件與頁碼。範本立場未必與你的當事人相同，套用前要依交易調整。</div>${parts}`)}
@@ -261,7 +263,7 @@ function bind(){
   $$('[data-sevf]').forEach(b=>b.onclick=()=>{LS.set('sevf',+b.dataset.sevf);render()});
   $$('[data-sev]').forEach(b=>b.onclick=()=>{LS.set('sevf',+b.dataset.sev);TAB='iss';LS.set('tab',TAB);render()});
   const q=$('#q');if(q){q.oninput=()=>{clearTimeout(q._t);q._t=setTimeout(()=>{LS.set('q',q.value);const pos=q.selectionStart;$('#tab').innerHTML=T.read();bind();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)},250)}}
-  const lh=$('#libhome');if(lh&&!lh.dataset.on){lh.dataset.on=1;loadLib().then(l=>{if(l&&l.samples&&$('#libhome'))$('#libhome').innerHTML=`<div class="sec"><h2>練習：課程範本契約</h2><small>${l.samples.length} 份</small></div><div class="card">${l.samples.map(s=>`<button class="row" data-sample="${esc(s.id)}"><span class="t"><b>${esc(s.name)}</b><small>${esc(s.doc)}</small></span>${CHEV}</button>`).join('')}</div>`})}
+  const lh=$('#libhome');if(lh&&!lh.dataset.on){lh.dataset.on=1;loadLib().then(l=>{if(l&&l.samples&&$('#libhome'))$('#libhome').innerHTML=`<div class="sec"><h2>練習：課程範本契約</h2><small>${l.samples.length} 份</small></div><div class="card">${l.samples.map(s=>`<button class="row" data-sample="${esc(s.id)}"><span class="t"><b>${esc(s.name)}</b><small>${esc(s.doc)}</small></span>${CHEV}</button>`).join('')}</div>`;else if(!l&&$('#libhome'))$('#libhome').innerHTML=`<div class="card pad" style="text-align:center"><div style="font-size:14px;color:var(--lab2)">課程範本契約與審閱清單是加密的（有版權），輸入解鎖碼一次即可在這支手機打開。</div><button data-unlock style="margin-top:12px;background:#2f6bff;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;border:0;font-size:15px">輸入解鎖碼</button></div>`})}
 }
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-jump],[data-def]');if(!t)return;const d=t.dataset;
   if(d.close){closeSheet()}
