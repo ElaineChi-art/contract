@@ -1,5 +1,5 @@
 """把課程條款庫＋清單＋範本契約練習檔打包加密成 docs/lib.enc（課程內容有版權，只放加密版）。
-鑰匙與一試地圖相同：~/Library/Kaoshi/mm-key.txt；網址 #k=<key> 開一次即記住。
+鑰匙專屬本 App：~/Library/Kaoshi/contract-key.txt；網址 #k=<key> 開一次即記住。
 客戶契約（_in/ 底下）絕不打包。"""
 import base64, gzip, json, os, re
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -15,7 +15,7 @@ for s in SAMPLES:
     t = re.sub(r'=== p\d+ ===', '\n', t)
     samples.append({'id': s.split(' ')[0], 'name': NAMES[s.split(' ')[0]], 'doc': s, 'text': t})
 out = {'topics': lib['topics'], 'checklists': lib['checklists'], 'samples': samples}
-k = open(os.path.expanduser('~/Library/Kaoshi/mm-key.txt')).read().strip()
+k = open(os.path.expanduser('~/Library/Kaoshi/contract-key.txt')).read().strip()
 key = base64.urlsafe_b64decode(k + '=' * (-len(k) % 4))
 raw = gzip.compress(json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)
 iv = os.urandom(12)
