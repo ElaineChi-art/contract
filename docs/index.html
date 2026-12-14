@@ -95,6 +95,44 @@ textarea.paste{display:block;width:calc(100% - 32px);margin:0 16px 10px;min-heig
 .note{margin:0 16px 12px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--lab);font-size:13.5px;line-height:1.55}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;font-size:14px;font-weight:600;padding:10px 16px;border-radius:12px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1}
 .busy{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}.busy.on{display:flex}.busy div{background:var(--card);padding:16px 22px;border-radius:14px;font-weight:700}
+
+/* 審閱閱讀器 */
+.rvbar{background:var(--bg);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:.5px solid var(--sep)}
+.rvme{font-size:13px;color:var(--lab2);display:flex;gap:5px;align-items:center}.rvme button,.rvtg button{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--fill);color:var(--lab2)}
+.rvme button.on{background:var(--acc);color:#fff}.rvtg{display:flex;gap:5px}.rvtg button.on{background:var(--lab);color:var(--bg)}
+.rvleg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 16px 2px;font-size:12px;color:var(--lab2);align-items:baseline}
+.rvleg .lg{margin-bottom:12px}
+.rvtip{margin:8px 16px 0;padding:9px 12px;border-radius:12px;background:var(--fill);font-size:13px;color:var(--lab2)}
+.rdoc{background:var(--card);margin:10px 0 0;padding:6px 16px 20px;font-family:"Times New Roman",Georgia,serif}
+.rh{font:700 15.5px/1.4 -apple-system,"PingFang TC",sans-serif;margin:22px 0 6px;padding-top:6px;border-top:1px solid var(--sep)}.rh .n{color:var(--acc);margin-right:8px}.rh small{display:block;font-weight:600;font-size:13px;color:var(--lab2)}
+.rc{display:flex;gap:8px;padding:6px 0}.rc .ref{flex:0 0 34px;font:600 12.5px/2.1 -apple-system,sans-serif;color:var(--lab2);text-align:right}
+.rb{flex:1;min-width:0;font-size:16.5px;line-height:2.05}
+.rb .zh{display:block;font:500 13.5px/1.5 -apple-system,"PingFang TC",sans-serif;color:var(--lab2);margin:-2px 0 8px;padding-left:9px;border-left:2px solid var(--sep)}.rb .zh.wait{min-height:1em;background:linear-gradient(90deg,var(--fill) 0,transparent 70%);border-radius:4px;width:60%}
+.rk{position:relative;border-radius:3px 6px 4px 7px/6px 3px 7px 4px;padding:1px 0;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.rk.s0{background:rgba(229,72,77,.24);box-shadow:inset 0 -2px 0 rgba(229,72,77,.8)}.rk.s1{background:rgba(255,170,0,.26);box-shadow:inset 0 -2px 0 rgba(232,137,12,.85)}.rk.s2{background:rgba(64,140,255,.16);box-shadow:inset 0 -2px 0 rgba(64,140,255,.6)}.rk.s3{background:var(--fill)}.rk.good{background:rgba(31,157,85,.16);box-shadow:inset 0 -2px 0 rgba(31,157,85,.7)}
+.rk .nt{position:absolute;left:0;bottom:calc(100% - 3px);white-space:nowrap;font:400 12px/1 "LXGW WenKai TC","Kaiti TC","STKaiti",serif;font-style:normal;color:#c62828;background:var(--card);padding:1px 4px;border-radius:4px;max-width:78vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.rk.s1 .nt{color:#b45f00}.rk.s2 .nt{color:#1d5fd6}.rk.good .nt{color:#1f7a45}
+.rvleg .rk{padding:1px 5px}
+.lg{position:relative;display:inline-block;line-height:1.25;font-weight:700}
+.lg::after{content:attr(data-l);position:absolute;left:50%;top:100%;transform:translate(-50%,0);font:400 10.5px/1 "LXGW WenKai TC","Kaiti TC",serif;white-space:nowrap;pointer-events:none}
+.lg.ob{color:var(--obl)}.lg.ob::after{color:var(--obl)}.lg.pro{color:var(--neg)}.lg.pro::after{color:var(--neg)}.lg.dis{color:var(--perm)}.lg.dis::after{color:var(--perm)}
+.lg.cond{color:#c76b00;border:1.3px dashed rgba(199,107,0,.7);border-radius:6px;padding:0 3px;font-weight:600}.lg.cond::after{color:#c76b00}.lg.ovr{color:var(--vio);border:1.3px solid rgba(126,87,194,.7);border-radius:6px;padding:0 3px;font-weight:600}.lg.ovr::after{color:var(--vio)}
+.rc.nolc .lg{color:inherit;font-weight:inherit;border:0;padding:0}.rc.nolc .lg::after{display:none}
+.pt{font-weight:700;letter-spacing:.2px}.pt.p0{color:#1d5fd6}.pt.p1{color:#0f8a5f}
+.rb .dt{border-bottom:1.5px dotted var(--lab3);cursor:pointer}
+.bns{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.bn{font:400 13px/1.3 "LXGW WenKai TC","Kaiti TC",sans-serif;padding:4px 9px;border-radius:8px;text-align:left;border:1.3px dashed currentColor}
+.bn.s0{color:#c62828;background:rgba(229,72,77,.08)}.bn.s1{color:#b45f00;background:rgba(255,170,0,.1)}.bn.s2{color:#1d5fd6;background:rgba(64,140,255,.08)}.bn.s3{color:var(--lab2)}.bn.good{color:#1f7a45;background:rgba(31,157,85,.08)}.bn.done{opacity:.4;text-decoration:line-through}
+.rmiss{background:var(--card);margin:10px 0;padding:12px 16px}.rmiss h3{font-size:16px;margin-bottom:8px}.rmiss .bn{margin:0 6px 6px 0;color:var(--lab)}.rmiss p{font-size:12.5px;color:var(--lab2);margin-top:6px}
+.flash{animation:fl 1.4s}@keyframes fl{0%,40%{outline:3px solid var(--acc);outline-offset:3px}100%{outline:3px solid transparent}}
+.ic{padding:0 18px 20px}.ic h4{font-size:13px;color:var(--lab2);margin:14px 0 4px;font-weight:700}.ic p{font-size:15px;line-height:1.6}.ic .h{display:flex;gap:8px;align-items:center}.ic .h b{font-size:17px}
+.ic .q{background:var(--fill);border-radius:10px;padding:10px 12px;font:15px/1.6 "Times New Roman",Georgia,serif}.ic .q mark{background:rgba(255,170,0,.45);color:inherit;border-radius:3px}
+.ic .rl{background:var(--fill);border-radius:10px;padding:10px 12px;font:15px/1.6 "Times New Roman",Georgia,serif}.ic del{color:#c62828;text-decoration:line-through}.ic ins{color:#0f8a5f;text-decoration:underline;text-decoration-thickness:1.5px}
+.ic .alt{font-size:13.5px;margin-top:6px;color:var(--lab2)}.ic .hint{font-size:12px;color:var(--lab3);margin-top:6px}.ic .s{font-size:13px;color:var(--lab2)}
+.ic .a{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}.ic .a button{font-size:14px;font-weight:600;padding:8px 13px;border-radius:999px;background:var(--fill);color:var(--acc)}
+.pill.good{background:var(--ok);color:#fff}
+.lnk{color:var(--acc);font-size:12.5px;text-decoration:underline;margin-left:4px}
+.rvnext{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:20;background:var(--lab);color:var(--bg);font-weight:700;font-size:14px;padding:11px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -114,7 +152,7 @@ const CHEV='<svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fil
 const SEVN=['高','中','低','提示'],SEVI=s=>SEVN.indexOf(s);
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const busy=on=>$('#busy').classList.toggle('on',on);
-let DOC=null, LIB=null, VIEW='home', TAB=LS.get('tab','iss');
+let DOC=null, LIB=null, VIEW='home', TAB=LS.get('tab2','rev');
 
 // ---------- 鑰匙與課程條款庫（加密） ----------
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-unlock]');if(!b||!window.KeyUnlock)return;e.preventDefault();const k=await KeyUnlock.ask('契約審閱台');if(k){LS.set('k',k);location.reload()}});
@@ -138,13 +176,13 @@ async function openFile(f){busy(true);try{const buf=await f.arrayBuffer();let pa
     else if(/\.pdf$/i.test(f.name)){const t=await pdfText(buf);if(t.replace(/\s/g,'').length<200){busy(false);toast('這份 PDF 沒有文字層（可能是掃描檔），請改用 Word 檔或貼上文字');return}paras=CR.textParas(t);kind='pdf'}
     else{paras=CR.textParas(new TextDecoder().decode(buf));kind='text'}
     setDoc({name:f.name,kind,buf:kind==='docx'?buf:null,paras})}catch(e){console.error(e);toast('讀不到這個檔案：'+e.message)}busy(false)}
-function setDoc(d){d.r=CR.review(d.paras);d.id=(d.name+'|'+d.paras.length+'|'+(d.paras[1]||d.paras[0]||{}).text?.slice(0,30)).replace(/\s/g,'');DOC=d;
+function setDoc(d){d.r=CR.review(d.paras);d.id=(d.name+'|'+d.paras.length+'|'+(d.paras[1]||d.paras[0]||{}).text?.slice(0,30)).replace(/\s/g,'');DOC=d;window.RV&&RV.reset();
   const rec=LS.get('recent',[]).filter(x=>x.id!==d.id);rec.unshift({id:d.id,name:d.name,kind:d.kind,at:Date.now(),n:d.r.issues.length,paras:d.paras.map(p=>({text:p.text,label:p.label,pi:p.pi}))});
   while(JSON.stringify(rec).length>1.5e6&&rec.length>1)rec.pop();LS.set('recent',rec.slice(0,8));VIEW='doc';render();scrollTo(0,0)}
 
 // ---------- 畫面 ----------
 function frame(title,body,o={}){return `<div class="nav">${o.back?`<button class="back" data-go="home"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>首頁</button>`:'<span class="r"></span>'}<div class="ttl">${o.big?'':esc(title)}</div>${o.right||'<span class="r"></span>'}</div>${o.big?`<div class="big">${esc(title)}</div>`:''}${body}`}
-function render(){$('#app').innerHTML=VIEW==='home'?HOME():VIEW==='paste'?PASTE():DOCV();bind()}
+function render(){if(VIEW==='doc'&&!T[TAB])TAB='rev';$('#app').innerHTML=VIEW==='home'?HOME():VIEW==='paste'?PASTE():DOCV();bind();if(VIEW==='doc'&&TAB==='rev'&&window.RV)setTimeout(RV.translate,50)}
 
 function HOME(){const rec=LS.get('recent',[]);
   return frame('契約審閱台',`<div class="sub">打開一份契約，程式會整理出條款結構、期間、定義詞，並逐條標出常見的審閱問題。每一則問題都指向原文，修改建議只引用課程範本的原文。<b>檔案只在這台裝置上處理，不會上傳。</b></div>
@@ -162,7 +200,7 @@ function PASTE(){return frame('貼上契約文字',`<div class="sub">從 PDF 或
   <textarea class="paste" id="ptxt" placeholder="This Agreement is made on …"></textarea><button class="btn" data-act="paste">開始審閱</button>`,{back:true})}
 
 function DOCV(){const r=DOC.r,cnt=[0,0,0,0];r.issues.forEach(x=>cnt[SEVI(x.sev)]++);const st=LS.get('st:'+DOC.id,{});const open=r.issues.filter(x=>!st[x.id]).length;
-  const tabs=[['iss','問題'],['read','速讀'],['tbl','期間・定義'],['ck','清單']];
+  const tabs=[['rev','審閱'],['iss','問題列表'],['tbl','期間・定義'],['ck','清單']];
   return frame(DOC.name,`<div class="sub" style="padding-top:2px">${esc(r.kindName)}・${r.blocks.filter(b=>b.kind==='para').length} 段・${Object.keys(r.defs).length} 個定義詞・待處理 ${open} 則</div>
   <div class="stats">${['高','中','低','提示'].map((s,i)=>`<button class="stat s${i}" data-sev="${i}"><b>${cnt[i]}</b><small>${s==='提示'?'提示':s+'風險'}</small></button>`).join('')}</div>
   <div class="seg">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${TAB===k?'on':''}">${t}</button>`).join('')}</div><div id="tab">${T[TAB]()}</div>`,
@@ -256,10 +294,10 @@ async function exportDoc(){const r=DOC.r,st=LS.get('st:'+DOC.id,{});const its=r.
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 
 // ---------- 事件 ----------
-function jump(i){if(TAB!=='read'){TAB='read';LS.set('tab',TAB);LS.set('q','');render()}closeSheet();const e=$('#b'+i)||$('[data-fold="'+i+'"]');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}}
+function jump(i){if(TAB!=='rev'){TAB='rev';LS.set('tab2',TAB);render()}closeSheet();const e=$('#b'+i)||$('[data-fold="'+i+'"]');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}}
 function bind(){
   $$('[data-go]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.go;render();scrollTo(0,0)});
-  $$('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('tab',TAB);render()});
+  $$('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('tab2',TAB);render()});
   $$('[data-sevf]').forEach(b=>b.onclick=()=>{LS.set('sevf',+b.dataset.sevf);render()});
   $$('[data-sev]').forEach(b=>b.onclick=()=>{LS.set('sevf',+b.dataset.sev);TAB='iss';LS.set('tab',TAB);render()});
   const q=$('#q');if(q){q.oninput=()=>{clearTimeout(q._t);q._t=setTimeout(()=>{LS.set('q',q.value);const pos=q.selectionStart;$('#tab').innerHTML=T.read();bind();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)},250)}}
@@ -288,5 +326,6 @@ $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openFil
 loadLib();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="reader.js"></script>
 </body>
 </html>
