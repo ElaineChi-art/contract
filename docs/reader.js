@@ -56,7 +56,7 @@
   const sentences = t => CR.sentences(t);
   const zhUseful = (zh, src) => zh && /[\u4e00-\u9fff]/.test(zh) && zh.trim() !== src.trim();
   const needZh = src => /[a-z]{3,}/i.test(src) && !/^[\s_\d.()\-–—\[\]]*$/.test(src);
-  const zhLine = (key, zh, src, failed) => !needZh(src) ? '' : zh ? (zhUseful(zh, src) ? `<span class="zh" data-zk="${key}">${esc(zh)}</span>` : '') : `<span class="zh wait${failed ? ' fail' : ''}" data-zk="${key}"${failed ? ' data-act="zhretry"' : ''}>${failed ? '翻譯失敗，點此重試' : '翻譯載入中…'}</span>`;
+  const zhLine = (key, zh, src, failed) => true ? '' : !needZh(src) ? '' : zh ? (zhUseful(zh, src) ? `<span class="zh" data-zk="${key}">${esc(zh)}</span>` : '') : `<span class="zh wait${failed ? ' fail' : ''}" data-zk="${key}"${failed ? ' data-act="zhretry"' : ''}>${failed ? '翻譯失敗，點此重試' : '翻譯載入中…'}</span>`;
 
   /* ---------- 批註框（像 Word 右側的批註） ---------- */
   function redHtml(x, r) {
@@ -108,6 +108,7 @@
     return z.replace(/⟦\s*([A-Z]\d+)\s*⟧/g, (m) => m);
   }
   async function gt(arr) {
+    throw new Error('cloud translation disabled');  // 契約文字一律不外送
     const qs = arr.map(s => 'q=' + encodeURIComponent(s)).join('&');
     const r = await fetch('https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-TW&' + qs); if (!r.ok) throw new Error(r.status);
     const d = await r.json(); const out = d.map(x => Array.isArray(x) ? x[0] : x);
@@ -164,6 +165,7 @@
       <div class="src">${showZh ? `中文由 Google 翻譯產生（翻的是原文，不含紅線修改），送出前已在本機遮蔽：${Object.entries(c.mask.count).map(([k, v]) => k + ' ' + v).join('、') || '（尚未翻譯）'}；定義詞保留英文。<button class="lnk" data-act="sent">看實際送出的文字</button><br>` : ''}風險與建議修改由規則比對原文產生（固定範本，不用 AI 生成），可能漏抓或誤報，以原文與律師判斷為準。</div>`;
   };
   async function translate() {
+    return;  // 暫停：改為本機翻譯前，不送任何文字出去
     if (!LS.get('zhon', true) || TAB !== 'rev') return;
     const c = ctxOf(), r = DOC.r, todo = [];
     c.failed = false; c.fail = 0;
