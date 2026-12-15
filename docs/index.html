@@ -136,7 +136,7 @@ textarea.paste{display:block;width:calc(100% - 32px);margin:0 16px 10px;min-heig
 
 /* 審閱閱讀器 v2：Word 式批註框 */
 body.wide #app{max-width:1360px}
-.rdoc{overflow:hidden}.rk .nt{max-width:min(46vw,260px)}@media (max-width:999px){.rk .nt{font-size:11px}}
+.rdoc{overflow:hidden}.rb .zh.wait{width:auto;background:none;color:var(--lab3);font-style:italic}.rb .zh.fail{color:var(--bad);font-style:normal;cursor:pointer;text-decoration:underline}.rb .zh{white-space:normal;overflow:visible}.rk .nt{max-width:min(46vw,260px)}@media (max-width:999px){.rk .nt{font-size:11px}}
 .rdoc .rc{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 8px;padding:4px 0;align-items:start}
 .rdoc .rc>.ref{grid-column:1}.rdoc .rc>.rb{grid-column:2}.rdoc .rc>.mg{grid-column:2}
 .rdoc .rc.hd .rb{font-family:-apple-system,"PingFang TC",sans-serif}
@@ -182,7 +182,7 @@ ins.sg{color:#0b7a50;text-decoration:underline;text-decoration-thickness:1.5px;t
 <input type="file" id="file" accept=".docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="/apps/unlock.js?v=2"></script>
-<script src="engine.js?v=6"></script>
+<script src="engine.js?v=7"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -366,6 +366,6 @@ $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openFil
 loadLib();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="reader.js?v=6"></script>
+<script src="reader.js?v=7"></script>
 </body>
 </html>

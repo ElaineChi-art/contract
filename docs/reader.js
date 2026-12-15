@@ -54,6 +54,9 @@
     return o;
   }
   const sentences = t => CR.sentences(t);
+  const zhUseful = (zh, src) => zh && /[\u4e00-\u9fff]/.test(zh) && zh.trim() !== src.trim();
+  const needZh = src => /[a-z]{3,}/i.test(src) && !/^[\s_\d.()\-–—\[\]]*$/.test(src);
+  const zhLine = (key, zh, src, failed) => !needZh(src) ? '' : zh ? (zhUseful(zh, src) ? `<span class="zh" data-zk="${key}">${esc(zh)}</span>` : '') : `<span class="zh wait${failed ? ' fail' : ''}" data-zk="${key}"${failed ? ' data-act="zhretry"' : ''}>${failed ? '翻譯失敗，點此重試' : '翻譯載入中…'}</span>`;
 
   /* ---------- 批註框（像 Word 右側的批註） ---------- */
   function redHtml(x, r) {
@@ -142,11 +145,11 @@
       const side = cms.length ? `<div class="mg">${cms.map(x => balloon(x, r, c, st)).join('')}</div>` : '<div class="mg"></div>';
       const after = c.red ? (c.editsBy[b.i] || []).filter(e => e.after) : [];
       const afterH = after.map(e => `<div class="rc"><span class="ref"></span><div class="rb newp">${e.ins.split('\n').map(l => `<ins class="sg" data-rk="${e.x.id}">${esc(l)}</ins>`).join('<br>')}</div><div class="mg"></div></div>`).join('');
-      if (b.kind === 'head') { h += `<div class="rc hd" id="b${b.i}"><span class="ref"></span><div class="rb"><div class="rh"><span class="n">${b.art != null ? 'Article ' + b.art : ''}</span>${esc(b.art != null ? b.title || b.text : b.text)}${c.zh[b.i + ':0'] && showZh ? `<small>${esc(c.zh[b.i + ':0'])}</small>` : ''}</div></div>${side}</div>${afterH}`; continue; }
+      if (b.kind === 'head') { h += `<div class="rc hd" id="b${b.i}"><span class="ref"></span><div class="rb"><div class="rh"><span class="n">${b.art != null ? 'Article ' + b.art : ''}</span>${esc(b.art != null ? b.title || b.text : b.text)}${showZh && zhUseful(c.zh[b.i + ':0'], b.title || b.text) ? `<small>${esc(c.zh[b.i + ':0'])}</small>` : ''}</div></div>${side}</div>${afterH}`; continue; }
       const lay = layersFor(b, c), S = sentences(b.text);
       let body = '';
       S.forEach(([a, z], k) => { const zh = c.zh[b.i + ':' + k];
-        body += `<span class="sn">${paint(b.text, a, z, lay, c)}</span>${showZh ? `<span class="zh${zh ? '' : ' wait'}" data-zk="${b.i}:${k}">${zh ? esc(zh) : '　'}</span>` : ' '}` });
+        body += `<span class="sn">${paint(b.text, a, z, lay, c)}</span>${showZh ? zhLine(b.i + ':' + k, zh, b.text.slice(a, z), c.failed) : ' '}` });
       h += `<div class="rc ${c.lc ? '' : 'nolc'} ${b.joinPrev ? 'jp' : ''}" id="b${b.i}"><span class="ref">${esc(b.label || '')}</span><div class="rb">${body}</div>${side}</div>${afterH}`;
     }
     const nOpen = r.issues.filter(x => !st[x.id]).length;
@@ -163,13 +166,14 @@
   async function translate() {
     if (!LS.get('zhon', true) || TAB !== 'rev') return;
     const c = ctxOf(), r = DOC.r, todo = [];
-    for (const b of r.blocks) { const S = b.kind === 'head' ? [[0, b.text.length]] : sentences(b.text); S.forEach(([a, z], k) => { if (!c.zh[b.i + ':' + k]) todo.push([b.i + ':' + k, (b.kind === 'head' ? (b.title || b.text) : b.text.slice(a, z))]) }) }
+    c.failed = false; c.fail = 0;
+    for (const b of r.blocks) { const S = b.kind === 'head' ? [[0, b.text.length]] : sentences(b.text); S.forEach(([a, z], k) => { if (!c.zh[b.i + ':' + k] && needZh(b.kind === 'head' ? (b.title || b.text) : b.text.slice(a, z))) todo.push([b.i + ':' + k, (b.kind === 'head' ? (b.title || b.text) : b.text.slice(a, z))]) }) }
     if (!todo.length) return;
     c.sent = c.sent || [];
     for (let i = 0; i < todo.length; i += 12) {
       const ch = todo.slice(i, i + 12); const m = ch.map(([, s]) => mask(s, c)); c.sent.push(...m);
-      try { const z = await gt(m); ch.forEach(([k], j) => { const v = unmask(z[j], c); c.zh[k] = v; const el = document.querySelector(`[data-zk="${k}"]`); if (el) { el.textContent = v; el.classList.remove('wait') } }) }
-      catch (e) { await new Promise(ok => setTimeout(ok, 1500)); i -= 12; if ((c.fail = (c.fail || 0) + 1) > 6) { toast('翻譯服務忙碌，稍後再試'); break } continue }
+      try { const z = await gt(m); ch.forEach(([k, src], j) => { const v = unmask(z[j], c); c.zh[k] = v; const el = document.querySelector(`[data-zk="${k}"]`); if (el) { if (zhUseful(v, src)) { el.textContent = v; el.classList.remove('wait', 'fail') } else el.remove() } }) }
+      catch (e) { await new Promise(ok => setTimeout(ok, 1500)); i -= 12; if ((c.fail = (c.fail || 0) + 1) > 6) { c.failed = true; document.querySelectorAll('.zh.wait').forEach(el => { el.textContent = '翻譯失敗，點此重試'; el.classList.add('fail'); el.dataset.act = 'zhretry' }); toast('翻譯服務暫時連不上，可點「翻譯失敗」重試'); break } continue }
       LS.set('zh:' + DOC.id, c.zh);
     }
   }
@@ -190,11 +194,12 @@
   }
   // 事件
   document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-cmt],[data-st2],[data-cp],[data-rk],[data-cm],[data-me],[data-act="zh"],[data-act="lc"],[data-act="red"],[data-act="cm"],[data-act="next"],[data-act="sent"]'); if (!t) return;
+    const t = e.target.closest('[data-act="zhretry"],[data-cmt],[data-st2],[data-cp],[data-rk],[data-cm],[data-me],[data-act="zh"],[data-act="lc"],[data-act="red"],[data-act="cm"],[data-act="next"],[data-act="sent"]'); if (!t) return;
     if (e.target.closest('[data-jump],[data-fix]')) return;
     const d = t.dataset; e.stopPropagation();
     const c = DOC && ctxOf();
-    if (d.cmt) { const id = d.cmt; c.open.has(id) ? c.open.delete(id) : c.open.add(id); const el = document.getElementById('cm-' + id); if (el) el.outerHTML = balloon(DOC.r.issues.find(y => y.id === id), DOC.r, c, LS.get('st:' + DOC.id, {})); }
+    if (d.act === 'zhretry') { document.querySelectorAll('.zh.fail').forEach(el => { el.textContent = '翻譯載入中…'; el.classList.remove('fail'); delete el.dataset.act }); translate(); }
+    else if (d.cmt) { const id = d.cmt; c.open.has(id) ? c.open.delete(id) : c.open.add(id); const el = document.getElementById('cm-' + id); if (el) el.outerHTML = balloon(DOC.r.issues.find(y => y.id === id), DOC.r, c, LS.get('st:' + DOC.id, {})); }
     else if (d.st2) { const st = LS.get('st:' + DOC.id, {}); st[d.st2] = !st[d.st2] ? 'done' : st[d.st2] === 'done' ? 'na' : undefined; if (!st[d.st2]) delete st[d.st2]; LS.set('st:' + DOC.id, st); const el = document.getElementById('cm-' + d.st2); if (el) el.outerHTML = balloon(DOC.r.issues.find(y => y.id === d.st2), DOC.r, c, st); else card(d.st2); }
     else if (d.cp) { const x = DOC.r.issues.find(y => y.id === d.cp); const txt = x.sug.edits.filter(e2 => e2.ins).map(e2 => e2.ins.trim()).join('\n\n'); try { await navigator.clipboard.writeText(txt); toast('已複製建議文字') } catch (_) { toast('無法複製') } }
     else if (d.rk) focusIssue(d.rk, 'doc');
