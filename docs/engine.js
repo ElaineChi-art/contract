@@ -131,6 +131,9 @@ function structure(paras) {
     if (isAppendix) { art = null; artTitle = text; lastNum = ''; blocks.push({ kind: 'head', art: null, ref: text.replace(/\s+/g, ' ').slice(0, 20), text, title: text, appendix: true }); continue; }
     if (!label) { const m = text.match(INLINE_LABEL); if (m && text.length - m[0].length >= 25 && !/^\s*(?:g|kg|mg|ml|cm|mm|%)\b/.test(text.slice(m[0].length))) { label = m[1]; text = text.slice(m[0].length); } }
     let ref = '';
+    const zl = label && label.match(/^第\s*([一二三四五六七八九十百〇\d]+)\s*條$/);
+    if (zl) { art = ZHNUM(zl[1]); artTitle = text.length < 30 ? text.replace(/[：:]\s*$/, '') : ''; lastNum = '第' + zl[1] + '條'; blocks.push({ kind: 'para', art, artTitle, label, ref: lastNum, text, pi: p.pi }); continue; }
+    if (label && /^第.+條$/.test(lastNum) && /^[一二三四五六七八九十]+、$/.test(label)) { ref = lastNum + '第' + label.replace('、', '') + '項'; blocks.push({ kind: 'para', art, artTitle, label, ref, text, pi: p.pi }); continue; }
     if (label) {
       const L = label.replace(/\.$/, '');
       if (/^\d+(\.\d+)+$/.test(L)) { ref = L; lastNum = L; }
@@ -209,7 +212,7 @@ function docKind(title, all) {
   const t = (title || '') + ' ' + all.slice(0, 600);
   if (/non-?disclosure|confidentiality agreement|\bNDA\b|保密協議|保密合約/i.test(t)) return 'nda';
   if (/distribut|dealer|reseller|經銷|代理商/i.test(t)) return 'distribution';
-  if (/service|服務/i.test(title || '')) return 'service';
+  if (/service|服務|勞務|委任|委託|顧問/i.test(title || '')) return 'service';
   if (/share purchase|stock purchase|equity transfer|股權(?:買賣|轉讓)/i.test(t)) return 'spa';
   if (/joint venture|合資/i.test(t)) return 'jv';
   if (/employment|offer letter|僱傭|聘僱|勞動/i.test(t)) return 'employment';
@@ -217,7 +220,7 @@ function docKind(title, all) {
   if (/memorandum of understanding|\bMOU\b|term sheet|備忘錄/i.test(t)) return 'mou';
   return 'generic';
 }
-const KIND_NAME = { nda: '保密協議', distribution: '經銷／代理', service: '服務協議', spa: '股權買賣', jv: '合資', employment: '勞動／聘僱', lease: '租賃', mou: '備忘錄／條件書', generic: '一般契約' };
+const KIND_NAME = { nda: '保密協議', distribution: '經銷／代理', service: '服務協議', spa: '股權買賣', jv: '合資', employment: '勞動／聘僱', lease: '租賃', mou: '備忘錄／條件書', generic: '一般契約', license: '授權' };
 
 const SRC = {
   notes1: '課程講義 Notes 1 第一課「合約基本結構與條款」',
@@ -236,8 +239,8 @@ function partiesOf(blocks, defs) {
   return Object.values(defs).filter(d => d.at === pb.i && /^[A-Z][A-Z ]+$/.test(d.term) && !/AGREEMENT|EFFECTIVE|DATE|CONTRACT/.test(d.term)).map(d => d.term).slice(0, 2);
 }
 function sentences(t) {   // 句子切點（不切在 No. / Co. / Ltd. / e.g. 等縮寫）
-  const out = []; let s = 0; const re = /[.;:](?=\s+(?:[A-Z("“]|\(?[a-z]\)|\(?[ivx]+\)))/g; let m;
-  while ((m = re.exec(t))) { const pre = t.slice(Math.max(0, m.index - 5), m.index + 1); if (/\b(No|Co|Ltd|Inc|PT|Pte|Bhd|Corp|e\.g|i\.e|Art|Sec|Mr|Ms|Dr|St|vs|etc)\.$/i.test(pre)) continue; if (m.index + 1 - s < 25) continue; out.push([s, m.index + 1]); s = m.index + 1; while (t[s] === ' ') s++ }
+  const out = []; let s = 0; const re = /[.;:](?=\s+(?:[A-Z("“]|\(?[a-z]\)|\(?[ivx]+\)))|[。！？](?=.)/g; let m;
+  while ((m = re.exec(t))) { if (/[。！？]/.test(m[0])) { if (m.index + 1 - s >= 6) { out.push([s, m.index + 1]); s = m.index + 1; } continue; } const pre = t.slice(Math.max(0, m.index - 5), m.index + 1); if (/\b(No|Co|Ltd|Inc|PT|Pte|Bhd|Corp|e\.g|i\.e|Art|Sec|Mr|Ms|Dr|St|vs|etc)\.$/i.test(pre)) continue; if (m.index + 1 - s < 25) continue; out.push([s, m.index + 1]); s = m.index + 1; while (t[s] === ' ') s++ }
   if (s < t.length) out.push([s, t.length]);
   return out;
 }
@@ -362,8 +365,10 @@ function review(paras, opt = {}) {
 
   // R7 不可抗力未排除付款
   const fmB = P.filter(b => /force majeure|不可抗力/i.test(b.artTitle || '') || (/force majeure|不可抗力/i.test(b.text) && !b.types.includes('termination')));
-  const fmArts = [...new Set(fmB.map(b => b.art))];
-  for (const a of fmArts) { const bs = fmB.filter(b => b.art === a); const b = bs[0]; if (bs.some(x => /payment|pay\b|付款|給付金錢/i.test(x.text))) continue;
+  const fmScore = b => (/force majeure|不可抗力/i.test(b.artTitle || '') ? 5 : 0) + (b.text.match(/force majeure|不可抗力|天災|act of god|beyond (?:its|their|the) (?:reasonable )?control|epidemic|疫情|戰爭|war\b/gi) || []).length;
+  const fmMain = fmB.slice().sort((p, q) => fmScore(q) - fmScore(p))[0];
+  const fmArts = fmMain ? [fmMain.art] : [];
+  for (const a of fmArts) { const bs = fmB.filter(b => b.art === a && (a != null || b === fmMain)); const b = fmMain; if (bs.some(x => /payment|pay\b|付款|給付金錢|金錢給付|價金/i.test(x.text))) continue;
     add({ rule: 'fm_payment', sev: '中', title: `${R(b)}：不可抗力沒有排除付款義務`, where: bs.map(x => x.i), hits: [], quote: b.text.slice(0, 160) + '…',
     detail: '條文沒有寫明「付款義務不因不可抗力而免除」，付款方可能主張以不可抗力遲延付款。', src: SRC.msa + '第6點（不可抗力）', fix: ['force_majeure'] }); }
 
@@ -615,7 +620,7 @@ function review(paras, opt = {}) {
   const lawM = all.match(/governed by[^.]{0,80}?laws? of (?:the )?([A-Z][A-Za-z ]{2,40}?)(?=[.,;]|\s+(?:without|and|excluding))/);
   const LAW = lawM ? lawM[1].trim() : '';
   const lastOp = [...bodyP].reverse().find(b => !/^IN WITNESS/i.test(b.text) && b.text.length > 40) || bodyP[bodyP.length - 1];
-  const maxArt = Math.max(0, ...blocks.filter(b => b.kind === 'head' && b.art != null).map(b => b.art));
+  const maxArt = Math.max(0, ...blocks.filter(b => b.art != null && (b.kind === 'head' || /^第/.test(b.label || ''))).map(b => b.art));
   const artRef = re => { const h = blocks.find(b => b.kind === 'head' && b.art != null && re.test(b.title || b.text)); return h ? 'Article ' + h.art : null; };
   const near = (t, idx) => { let best = null, bi = -1; for (const p of PARTIES) { const k = t.lastIndexOf(p, idx); if (k > bi) { bi = k; best = p; } } return best; };
   const TX = i => blocks[i].text;
@@ -627,6 +632,145 @@ function review(paras, opt = {}) {
   const newPara = (i, ins) => ({ i, after: true, ins });
   const genIns = []; // 要放進「新增一般條款」的段落
   const SINGAPORE = /^Singapore$/i.test(LAW);
+
+  // ---------- 檢核表（一套檢驗）與台灣法規檢查 ----------
+  // 檢核表每一項：有找到且沒有風險＝✅；有找到但有風險則＝⚠️（對應到上面規則產生的批註）；找不到＝❌（產生「缺少條款」批註＋範本）。
+  // 法條只引用 laws.js 裡逐字核對過的條文；沒有核對過的不引用。
+  const ZHDOC = (all.match(/[一-鿿]/g) || []).length > all.length * 0.25;
+  const zhLaw = all.match(/以\s*(中華民國|臺灣|台灣)\s*法律為準據法|準據法[^。]{0,12}(中華民國|臺灣|台灣)|適用\s*(中華民國|臺灣|台灣)\s*法律/);
+  const LAWX = LAW || (zhLaw ? '中華民國' : '');
+  const TWLAW = /Taiwan|Republic of China|R\.\s?O\.\s?C|中華民國|臺灣|台灣/i.test(LAWX) || (ZHDOC && !LAW);
+  const partyBlk = blocks.slice(0, 12).filter(b => /between|立契約書人|立約人|甲方|乙方|incorporated|organi[sz]ed/i.test(b.text)).map(b => b.text).join(' ');
+  const TWPARTY = /Taiwan|Republic of China|R\.\s?O\.\s?C\.|中華民國|臺灣|台灣|Taipei|Kaohsiung|Taichung|Hsinchu|Tainan|臺北|台北|新北|桃園|臺中|台中|臺南|台南|高雄|新竹/.test(partyBlk);
+  const B2C = /\bconsumers?\b|消費者/i.test(all) && /定型化|standard (?:form )?terms|terms of (?:service|use)/i.test(all);
+  const zhBefore = (i, idx, ins) => { const t = TX(i); let [, z] = sentAt(t, idx); while (z > 0 && /[。；;.\s]/.test(t[z - 1])) z--; return { i, a: z, z, ins }; };
+  const addLaw = (x, ...k) => { x.laws = [...new Set([...(x.laws || []), ...k])]; };
+  const firstSent = (b, re) => { const m = b.text.match(re); return m ? m[0] : null; };
+
+  // ---- 台灣法（準據法為中華民國法，或中文契約未另定準據法） ----
+  if (TWLAW) {
+    // 民法 §222：免責／責任限制沒有排除故意、重大過失
+    const seen222 = new Set();
+    for (const b of bodyP) if (!seen222.has(b.art ?? b.i) && (b.types.includes('exclusion') || b.types.includes('cap') || /不負(?:任何)?(?:損害)?賠償責任|免除.{0,6}責任|概不負責/.test(b.text)) && !/gross negligence|wil(?:l)?ful|intentional|fraud|故意|重大過失/i.test(b.text)) {
+      const h = (sentences(b.text).map(([a, z]) => b.text.slice(a, z)).find(t => /(?:shall not be liable|in no event shall|no liability|shall not exceed|不負(?:任何)?(?:損害)?賠償責任|免除[^。]{0,6}責任|概不負責|賠償[^。]{0,20}(?:以[^。]{0,20}為上限|總額[^。]{0,10}上限))/i.test(t) && !/違約金|liquidated|不可抗力|force majeure|不可歸責|beyond (?:its|their) (?:reasonable )?control|不得[^。]{0,30}免除|不負責任之[^。]{0,4}(?:除外|例外)/i.test(t)) || '').trim(); if (!h) continue;
+      seen222.add(b.art ?? b.i);
+      add({ rule: 'tw_222', sev: '中', title: `${R(b)}：免責／責任上限沒有排除故意、重大過失`, where: [b.i], hits: [h], anchorI: b.i, laws: ['B0000001-222'],
+        detail: '依民法第222條，故意或重大過失之責任不得預先免除。條文若一律免責或一律受上限限制，涉及故意、重大過失的部分無效，反而讓條文效力不確定；明文排除可避免爭議。', src: '民法第222條' });
+    }
+    // 民法 §250、§252：違約金
+    { const LD = /liquidated damages|penalt(?:y|ies)|違約金|懲罰性/i, ldB = bodyP.filter(b => LD.test(b.text)); const b = ldB[0];
+      if (b) { const h = firstSent(b, LD);
+      const nature = /pre-?estimate|not a penalty|總額之預定|懲罰性違約金|損害賠償總額/i.test(all);
+      const refs = [...new Set(ldB.map(R))];
+      add({ rule: 'tw_252', sev: nature ? '提示' : '低', title: `違約金（${refs.slice(0, 4).join('、')}${refs.length > 4 ? ` 等 ${refs.length} 處` : ''}）：${nature ? '性質已寫明，金額仍可能被酌減' : '沒有寫明性質（賠償總額預定或懲罰性）'}`, where: ldB.map(b => b.i), hits: [h], anchorI: b.i, laws: ['B0000001-250', 'B0000001-252'],
+        detail: (nature ? '' : '依民法第250條第2項，違約金除另有約定外，視為損害賠償總額；若想在違約金之外另請求損害賠償，必須明文約定為懲罰性。') + '另依民法第252條，約定之違約金額過高者，法院得減至相當之數額。', src: '民法第250條、第252條' });
+    } }
+    // 公平交易法 §19：限制轉售價格
+    for (const b of bodyP) { const h = firstSent(b, /(?:resale|retail) prices?[^.]{0,80}(?:shall not|not (?:be )?(?:lower|less)|must|shall be (?:fixed|maintained)|no less than)|(?:shall not|may not)[^.]{0,40}(?:sell|resell)[^.]{0,40}(?:below|lower than|less than)|(?:轉售|零售|售)價[^。]{0,20}(?:不得低於|應(?:依|按|維持)|統一)|不得(?:以)?低於[^。]{0,12}(?:價格|售價)/i); if (!h) continue;
+      add({ rule: 'tw_19', sev: '高', title: `${R(b)}：限制對方的轉售價格`, where: [b.i], hits: [h], anchorI: b.i, laws: ['J0150002-19'],
+        detail: '公平交易法第19條：事業不得限制交易相對人轉售商品之價格，但有正當理由者不在此限。把價格改成「建議售價」較安全；若真的要限制，須能說明正當理由。', src: '公平交易法第19條' });
+    }
+    // 公平交易法 §20 第5款：區域、競業、獨家等垂直限制（提示：是否違法視市場地位與限制競爭之虞）
+    { const lim = bodyP.filter(b => b.types.includes('noncompete') || (b.types.includes('exclusivity') && /shall not (?:sell|distribute|solicit|market)|outside the territory|不得(?:於|在)[^。]{0,10}(?:區域|地區)外|不得[^。]{0,10}(?:銷售|經銷)[^。]{0,10}(?:競爭|同類)/i.test(b.text)));
+      if (lim.length && (KIND === 'distribution' || KIND === 'generic')) add({ rule: 'tw_20', sev: '提示', title: '區域／競業限制：注意公平交易法第20條第5款', where: lim.map(b => b.i), hits: [], anchorI: lim[0].i, laws: ['J0150002-20'],
+        detail: '公平交易法第20條第5款：以不正當限制交易相對人之事業活動為條件而與其交易，而有限制競爭之虞者，事業不得為之。是否違法要看雙方市場地位、限制期間與範圍，不是一律違法；市占率高或限制很廣時，建議限縮期間、區域與產品範圍。', src: '公平交易法第20條' });
+    }
+    // 勞動基準法 §9-1：離職後競業禁止
+    if (KIND === 'employment' || /雇主|勞工|員工|employee|employer/i.test(all)) for (const b of bodyP) {
+      const h = firstSent(b, /(?:after|following|upon) (?:the )?(?:termination|cessation|end) of (?:his|her|the|its|their)? ?employment[^.]{0,120}(?:shall not|not to)[^.]{0,60}(?:compet|engage|employ|work)|離職後[^。]{0,40}(?:不得|禁止)[^。]{0,30}(?:競業|任職|從事)|競業禁止/i); if (!h) continue;
+      const comp = /compensat|補償/i.test(b.text);
+      add({ rule: 'tw_9_1', sev: comp ? '提示' : '高', title: `${R(b)}：離職後競業禁止${comp ? '（請確認四要件）' : '沒有合理補償'}`, where: [b.i], hits: [h], anchorI: b.i, laws: ['N0030001-9-1'],
+        detail: '勞動基準法第9條之1：須雇主有應受保護之正當營業利益、勞工職務能接觸營業秘密、期間區域範圍合理、且對勞工有合理補償（不含在職期間的給付），違反任一款約定無效；期間最長二年。' + (comp ? '' : '條文沒有補償約定。'), src: '勞動基準法第9條之1' });
+      break;
+    }
+    // 個人資料保護法 §19、§20：契約涉及個人資料
+    { const pd = bodyP.filter(b => /personal (?:data|information)|個人資料|個資/i.test(b.text));
+      const pdUse = pd.filter(b => /(?:蒐集|處理|利用|collect|process|use|transfer)[^。.]{0,30}(?:個人資料|personal (?:data|information))|(?:個人資料|personal (?:data|information))[^。.]{0,30}(?:蒐集|處理|利用|collect|process|use|transfer)/i.test(b.text));
+      if (pdUse.length && !pd.some(b => /specific purpose|purpose[^.]{0,40}(?:collect|process|use)|特定目的/i.test(b.text))) add({ rule: 'tw_pdpa', sev: '低', title: '個人資料：沒有寫明蒐集、處理、利用的特定目的', where: pdUse.map(b => b.i), hits: [], anchorI: pdUse[0].i, laws: ['I0050021-19', 'I0050021-20'],
+        detail: '個人資料保護法第19條、第20條：非公務機關蒐集、處理個人資料應有特定目的並符合法定情形，利用應在特定目的必要範圍內。契約宜寫明目的、範圍與安全措施。', src: '個人資料保護法第19條、第20條' });
+    }
+    // 營業秘密法 §2：保密條款是「合理保密措施」的一環
+    if (KIND === 'nda' || bodyP.some(b => b.types.includes('confidentiality'))) { const cb = bodyP.find(b => b.types.includes('confidentiality'));
+      if (cb && !/mark(?:ed)?\s+(?:as\s+)?["“]?confidential|標示[^。]{0,6}(?:機密|保密)|identified as confidential/i.test(all)) add({ rule: 'tw_tsa', sev: '提示', title: `${R(cb)}：保密資訊的標示與管理方式`, where: [cb.i], hits: [], anchorI: cb.i, laws: ['J0080028-2'],
+        detail: '營業秘密法第2條：受保護的營業秘密須符合「所有人已採取合理之保密措施」等要件。保密約款是措施之一；若另約定標示、存取權限與返還銷毀，日後較容易證明已採取合理保密措施。', src: '營業秘密法第2條' });
+    }
+    // 消費者保護法 §11-1、§12：只在 B2C 定型化契約
+    if (B2C) { const b = bodyP[0]; if (b) add({ rule: 'tw_cpa', sev: '提示', title: '消費者定型化契約：審閱期間與顯失公平', where: [b.i], hits: [], anchorI: b.i, laws: ['J0170001-11-1', 'J0170001-12'],
+      detail: '消費者保護法第11條之1：訂約前應給消費者30日以內的合理審閱期間；第12條：違反誠信原則、對消費者顯失公平的條款無效。', src: '消費者保護法第11條之1、第12條' }); }
+  }
+  // 外國準據法＋台灣當事人：提醒台灣民法規定（例如§222、§252）未必適用
+  if (LAW && !TWLAW && TWPARTY) { const gl = bodyP.find(b => /governed by/i.test(b.text));
+    if (gl) add({ rule: 'tw_choice', sev: '提示', title: `${R(gl)}：準據法為 ${LAW} 法，台灣法的保護規定未必適用`, where: [gl.i], hits: [(gl.text.match(/governed by[^.]*/i) || [''])[0]], anchorI: gl.i, laws: ['B0000007-20'],
+      detail: `一方是台灣公司。涉外民事法律適用法第20條第1項：法律行為發生債之關係者，其成立及效力依當事人意思定其應適用之法律。本約選定 ${LAW} 法，契約效力、違約金酌減、免責條款效力等原則上依 ${LAW} 法判斷，不是依台灣民法。`, src: '涉外民事法律適用法第20條' }); }
+  // 仲裁條款（台灣法或中文契約）：仲裁法 §1
+  if (TWLAW) { const ab = bodyP.find(b => /arbitrat|仲裁/i.test(b.text));
+    if (ab && !/(?:同意|合意)[^。]{0,20}(?:訂立仲裁協議|提付仲裁)|訂立仲裁協議(?:書)?後|by (?:mutual|separate) (?:written )?agreement[^.]{0,30}arbitrat/i.test(ab.text) && !/仲裁協會|仲裁中心|arbitration (?:association|centre|center)|SIAC|ICC|HKIAC|CIETAC|仲裁機構/i.test(ab.text)) add({ rule: 'tw_arb', sev: '低', title: `${R(ab)}：仲裁條款沒有指定仲裁機構`, where: [ab.i], hits: [(ab.text.match(/[^。.]*(?:arbitrat|仲裁)[^。.]*/i) || [''])[0]], anchorI: ab.i, laws: ['I0020001-1'],
+      detail: '仲裁法第1條：當事人得就現在或將來之爭議訂立仲裁協議，仲裁協議應以書面為之，且以依法得和解者為限。條文已有仲裁合意，但未指定機構、地點、仲裁人人數時，啟動程序容易先有爭執。', src: '仲裁法第1條' }); }
+
+  // 既有規則加註台灣法條（只在台灣法時）
+  if (TWLAW) for (const x of issues) {
+    if ((x.rule === 'subjective' && x.sev === '高') || x.rule === 'unilateral' || x.rule === 'cap_oneside') { addLaw(x, 'B0000001-247-1'); x.detail += '（若本契約條款是一方預先擬定、用於同類契約的定型化條款，依民法第247條之1，免除或減輕擬約方責任、加重他方責任、限制他方權利或使他方有重大不利益，按其情形顯失公平者，該部分約定無效。）'; }
+    if (x.rule === 'price_blank' || (x.rule === 'unilateral' && /price|價/i.test(x.title + (x.hits || []).join(' ')))) { addLaw(x, 'B0000001-227-2'); x.detail += '（沒有調價機制時，日後只能依民法第227條之2情事變更請求法院增減給付，門檻是「非當時所得預料，而依其原有效果顯失公平」，很難成立；應在契約寫明調價方式。）'; }
+  }
+
+  // ---- 檢核表項目 ----
+  const ALLK = ['distribution', 'service', 'nda', 'license', 'employment', 'generic', 'spa', 'jv', 'lease', 'mou'];
+  const COMMERCIAL = ['distribution', 'service', 'license', 'generic'];
+  const CKIND = KIND === 'generic' && /licen[cs]|授權/i.test(title || '') ? 'license' : KIND;
+  const CK = [
+    // [id, 名稱, 適用類型, 找得到的條件, 對應風險規則, 缺少時：[嚴重度, 為什麼, 英文範本, 中文範本]]
+    ['parties', '當事人與簽約主體', ALLK, /between|by and between|立契約書人|立約人|甲方|乙方|機關|廠商|委託人|受託人|買方|賣方|出租人|承租人|雇主|勞工/i, ['party', 'title'], null],
+    ['definitions', '定義條款', COMMERCIAL.concat(['nda']), /shall mean|\bmeans\b|係指|定義/i, ['undefined', 'defcase'], ['提示', '重要用語沒有定義時，範圍要靠解釋；長約建議集中定義。', null, null]],
+    ['scope', '標的／服務範圍', ['distribution', 'service', 'license', 'generic'], /appoint|scope of (?:the )?(?:services|work)|statement of work|\bSOW\b|grants? to|hereby (?:sells?|agrees? to (?:sell|supply|provide))|標的|服務內容|工作範圍|授權範圍|委託[^。]{0,10}(?:事項|工作)/i, ['territory', 'existing_channels', 'reg_fact'], ['中', '標的或服務範圍沒寫清楚，就無法判斷有沒有履約。', 'The scope of the [products/services] to be supplied under {AG} is set out in Schedule [__], which forms part of {AG}.', '本契約之標的（服務）範圍詳如附件[__]，附件為本契約之一部分。']],
+    ['term', '契約期間與續約', ALLK.filter(k => k !== 'employment'), /term of (?:this|the)|for a (?:term|period) of|remain in (?:full )?force|shall (?:become|remain) (?:effective|in (?:full )?force)|commence|effective date|renew|有效期間|契約期間|期間自|(?:授權|租賃|委任|服務|履約)期間|續約/i, ['renewal', 'date_anchor'], ['中', '沒有期間時，何時結束要靠終止條款或法定規定，雙方都無法預期。', '{AG} shall commence on the date of signature and continue for a period of [__] years, unless terminated earlier in accordance with its terms.', '本契約有效期間自簽約日起[__]年，但依本契約提前終止者，不在此限。']],
+    ['payment', '價金、付款與遲延效果', ['distribution', 'service', 'license', 'generic'], /\bprice|payment|invoice|\bfees?\b|royalt|價金|價款|付款|報酬|費用|權利金/i, ['price_blank', 'late_payment'], ['高', '商業契約沒有價金或付款條款，最重要的對價不確定。', 'The price and payment terms are set out in Schedule [__]. Invoices shall be paid within [30] days of receipt.', '價金及付款方式詳如附件[__]；請款後[30]日內付款。']],
+    ['delivery', '交貨、驗收與風險移轉', ['distribution'], /deliver|shipment|incoterms|title (?:to|in) the|risk of (?:loss|damage)|交貨|交付|驗收/i, ['consistency', 'supply'], ['中', '沒有交貨與風險移轉的約定，貨物滅失由誰負擔會有爭議。', 'Delivery shall be made [FCA] [named place] (Incoterms® 2020). Risk and title shall pass to the buyer upon delivery.', '交貨地點為[__]，貨物之危險及所有權於交付時移轉。']],
+    ['acceptance', '驗收標準', ['service'], /accept(?:ance|ed)|驗收/i, [], ['中', '服務或成果沒有驗收標準，對方可以一直說不滿意而不付款，或我方無法拒收。', 'Each deliverable shall be deemed accepted unless the customer notifies a material non-conformity in writing within [10] business days after delivery.', '受託人交付成果後，委託人應於[10]個工作日內驗收；逾期未以書面提出具體瑕疵者，視為驗收合格。']],
+    ['warranty', '瑕疵擔保與保證', ['distribution', 'service', 'license', 'generic'], /warrant|guarantee|瑕疵|保證|擔保/i, ['warranty_excl'], ['中', '沒有保證條款時，瑕疵責任只能回到法定規定，範圍與期間不明。', 'The supplier warrants that the [products/services] shall conform to the agreed specifications for a period of [12] months from delivery.', '出賣人（受託人）保證標的符合約定規格，保固期間自交付日起[12]個月。']],
+    ['liability', '責任限制與排除', ['distribution', 'service', 'license', 'generic'], /limitation of liability|total (?:cumulative |aggregate )?liability|shall not exceed|(?:indirect|consequential|special|incidental) (?:loss|damage)|責任上限|賠償總額|間接損害|所失利益|不負[^。]{0,6}責任/i, ['cap_indemnity', 'cap_oneside', 'excl_in_fm', 'tw_222'], ['中', '沒有責任上限，一次違約的賠償可能遠超過契約金額。', "Except for liability arising from wilful misconduct, gross negligence, breach of confidentiality or the indemnities, each party's total liability under {AG} shall not exceed the amounts paid or payable under {AG} in the [12] months preceding the claim.", '除故意、重大過失、違反保密義務或補償責任外，任一方依本契約所負賠償責任總額，以請求前[12]個月內依本契約已付或應付之金額為上限。']],
+    ['indemnity', '補償（第三人求償）', ['distribution', 'service', 'license'], /indemnif|hold harmless|第三人[^。]{0,20}(?:請求|主張|求償)|補償/i, ['cap_indemnity'], ['中', '第三人（例如消費者、權利人）向我方求償時，沒有補償條款就要自己承擔或另行訴訟。', 'Each party shall indemnify the other against any third-party claim to the extent arising from its breach of {AG} or its negligence.', '因一方違約或過失致第三人向他方請求者，該方應負責處理並賠償他方因此所受之損害。']],
+    ['ip', '智慧財產與商標', ['distribution', 'license', 'service'], /trademark|trade name|intellectual property|patent|copyright|商標|智慧財產|著作權|專利/i, ['trademark'], ['中', '沒有約定商標使用或成果歸屬，事後會爭執誰能用、誰擁有。', 'All intellectual property rights in the [products/deliverables] shall remain with [__]. No licence is granted except as expressly set out in {AG}.', '標的之智慧財產權歸屬[__]；除本契約明定者外，不授予他方任何權利。']],
+    ['confidentiality', '保密義務與例外', ['distribution', 'service', 'license', 'nda', 'employment', 'generic', 'jv', 'spa'], /confidential|保密|機密/i, ['conf_exceptions', 'conf_term', 'tw_tsa'], ['中', '雙方會交換價格、客戶、技術資訊；沒有保密條款就沒有契約上的保密義務。', 'Each party shall keep confidential all non-public information received from the other party under {AG} and use it only for the purpose of {AG}, during the term and for [3] years thereafter.', '雙方因本契約知悉他方之非公開資訊，應予保密，僅得為履行本契約使用；本義務於契約終止後[3]年內仍有效。']],
+    ['compliance', '遵守法令／反貪腐', ['distribution', 'service'], /comply with (?:all )?(?:applicable )?laws|anti-?(?:bribery|corruption)|遵守[^。]{0,10}法令|反貪/i, ['compliance'], null],
+    ['data', '個人資料保護', ['service', 'employment'], /personal (?:data|information)|data protection|privacy|個人資料|個資/i, ['tw_pdpa'], ['低', '服務過程若會接觸對方客戶或員工的個人資料，應約定處理目的、安全措施與外洩通報。', 'Each party shall process any personal data received under {AG} only for the purpose of {AG}, implement appropriate security measures, and notify the other party without undue delay of any personal data breach.', '雙方因本契約取得之個人資料，僅得於履行本契約之目的範圍內蒐集、處理及利用，並應採取適當安全措施；發生個資外洩時應立即通知他方。']],
+    ['termination', '終止事由與通知期間', ALLK, /terminat|終止|解除/i, ['period_term'], ['中', '沒有終止條款，一方違約時另一方難以脫身。', 'Either party may terminate {AG} by written notice if the other party commits a material breach and fails to remedy it within [30] days after receiving written notice.', '一方違約，經他方書面通知後[30]日內未改正者，他方得以書面終止本契約。']],
+    ['post_term', '終止後效果（存續、返還、庫存）', ['distribution', 'service', 'license', 'nda', 'generic'], /upon (?:the )?(?:termination|expiry|expiration)|after (?:the )?(?:termination|expiry)|effect of termination|surviv|終止後|消滅後|屆滿後|存續/i, [], ['中', '終止後保密、付款、庫存、返還資料等怎麼處理沒寫，容易在結束時起爭議。', 'Upon termination or expiry of {AG}, each party shall return or destroy the other party’s confidential information, and the provisions which by their nature are intended to survive shall survive.', '本契約終止或屆滿後，雙方應返還或銷毀他方之機密資料；依其性質應繼續有效之條款，於終止後仍繼續有效。']],
+    ['fm', '不可抗力', ['distribution', 'service', 'license', 'generic'], /force majeure|不可抗力/i, ['fm_payment', 'excl_in_fm'], ['低', '沒有不可抗力條款時，天災、疫情等導致無法履約要依法定規定判斷，結果不確定。', 'Neither party shall be liable for any delay or failure to perform caused by events beyond its reasonable control, provided that it promptly notifies the other party. This clause shall not excuse any obligation to pay money.', '因天災、戰爭、疫情等不可歸責於雙方之事由致無法履行者，受影響之一方應立即通知他方，於該事由存續期間免除履行責任；但金錢給付義務不在此限。']],
+    ['governing_law', '準據法', ALLK, /governed by|governing law|laws of|準據法|適用[^。]{0,8}法律/i, ['tw_choice'], ['中', '跨國契約沒有準據法時，要先爭執適用哪國法。', '{AG} shall be governed by and construed in accordance with the laws of [__].', '本契約以中華民國法律為準據法。']],
+    ['dispute', '爭議解決（法院或仲裁）', ALLK, /arbitrat|jurisdiction|courts? of|仲裁|管轄|法院/i, ['arbitration', 'tw_arb'], ['中', '沒有約定管轄或仲裁，起訴前要先爭執在哪裡打。', 'Any dispute arising out of or in connection with {AG} shall be submitted to the exclusive jurisdiction of the courts of [__].', '因本契約涉訟時，雙方合意以臺灣[__]地方法院為第一審管轄法院。']],
+    ['notices', '通知方式', ['distribution', 'service', 'license', 'nda', 'generic'], BOIL.find(x => x[0] === 'notices')[2], [], ['低', '沒有約定通知方式，終止或催告是否已送達容易有爭議。', 'Any notice under {AG} shall be in writing and delivered by hand, courier or email to the address set out above.', '依本契約所為之通知，應以書面送達本契約首頁所載地址或電子郵件信箱。']],
+    ['assignment', '轉讓限制', ['distribution', 'service', 'license', 'nda', 'generic'], BOIL.find(x => x[0] === 'assignment')[2], [], ['低', '沒有轉讓限制，對方可能把契約轉給你不認識的人。', 'Neither party may assign {AG} without the prior written consent of the other party.', '未經他方書面同意，任一方不得將本契約之權利義務轉讓予第三人。']],
+    ['entire', '完整協議與修改方式', ['distribution', 'service', 'license', 'nda', 'generic', 'spa', 'jv'], BOIL.find(x => x[0] === 'entire_agreement')[2], ['boiler_embedded'], ['低', '沒有完整協議條款，先前的往來文件可能被主張為契約內容。', '{AG} constitutes the entire agreement between the parties and may be amended only in writing signed by both parties.', '本契約構成雙方之完整合意，取代先前之一切協議；非經雙方書面簽署，不得修改。']],
+    // 類型專屬
+    ['territory', '區域與獨家／非獨家', ['distribution'], /territory|exclusiv|區域|獨家/i, ['territory', 'existing_channels', 'tw_20'], ['中', '經銷沒有約定區域與是否獨家，兩方都不知道能不能另找通路。', 'The distributor is appointed on a [non-exclusive] basis for the territory of [__].', '甲方授權乙方於[__]地區為[非獨家]經銷商。']],
+    ['minimum', '最低採購量／績效', ['distribution'], /minimum (?:purchase|order|quantit|sales)|target|quota|最低(?:進貨|採購|訂購)|業績目標/i, [], ['低', '沒有最低採購量或績效目標時，經銷商不積極推廣也無法終止。', 'The distributor shall purchase not less than [__] units of the products in each contract year. Failure to meet this minimum shall entitle the principal to terminate {AG} or convert it to non-exclusive.', '乙方每契約年度之最低進貨量為[__]；未達者，甲方得終止本契約或改為非獨家。']],
+    ['noncompete', '競業限制', ['distribution', 'employment'], /compet(?:e|ing|itive)\b[^.]{0,40}products?|compete with|non-?compete|競業|競爭商品/i, ['tw_9_1', 'tw_20', 'subjective'], null],
+    ['sub', '下游經銷／分包', ['distribution', 'service'], /sub-?(?:distribut|agent|contract|dealer)|分包|轉包|次經銷/i, ['sub'], ['提示', '沒有約定能否找下游或分包時，對方可能自行轉包、品質失控。', 'Neither party shall appoint any sub-distributor or subcontractor without the prior written consent of the other party, and shall remain responsible for their acts and omissions.', '未經他方書面同意，不得委由第三人（次經銷商或分包商）履行；經同意者，仍應對其行為負責。']],
+    ['recall', '產品責任與召回', ['distribution'], /recall|product liability|召回|產品責任/i, ['recall'], ['低', '產品出問題要召回時，沒有約定誰負責、怎麼配合。', 'The distributor shall keep batch records of all sales and cooperate with any recall of the products; recall costs shall be borne by the party responsible for the defect.', '乙方應保存銷售批號紀錄並配合召回；召回費用由造成瑕疵之一方負擔。']],
+    ['ci_def', '機密資訊的定義', ['nda'], /confidential information[^.]{0,30}(?:means|shall mean|includes)|機密資訊[^。]{0,6}(?:係指|指)/i, ['undefined'], ['中', '保密協議沒有定義機密資訊，範圍不明。', '"Confidential Information" means all non-public information disclosed by the disclosing party, in any form, which is marked as confidential or would reasonably be understood to be confidential.', '本契約所稱機密資訊，係指揭露方以任何形式提供之非公開資訊，經標示為機密或依其性質應認為機密者。']],
+    ['ci_exc', '保密例外（已公開、原已知悉等）', ['nda'], /public(?:ly)? (?:available|known)|public domain|already (?:known|in the possession)|possession prior|independently (?:developed|of)|公開|已知悉|獨立開發/i, ['conf_exceptions'], ['中', '沒有例外，連公開資訊也可能被主張違約。', 'Confidential Information does not include information which is or becomes public other than by breach, was lawfully known before disclosure, is independently developed, or is lawfully received from a third party.', '下列資訊非屬機密資訊：已公開或非因違約而公開者、揭露前已合法知悉者、獨立開發者、自第三人合法取得者。']],
+    ['return', '返還或銷毀', ['nda', 'service'], /return or destroy|destroy or return|return all|\breturn\b[^.]{0,80}(?:destroy|documents|materials|copies)|\bdestroy|返還|銷毀/i, [], ['低', '合作結束後資料沒有約定返還或銷毀，風險一直存在。', 'Upon request or termination, the receiving party shall promptly return or destroy all Confidential Information and confirm in writing that it has done so.', '契約終止或經揭露方請求時，接收方應立即返還或銷毀機密資訊，並以書面確認。']],
+    ['remedy', '禁制令／保全救濟', ['nda'], /injunct|equitable relief|specific performance|假處分|假扣押|保全/i, ['arbitration'], ['低', '洩密時常需要立即禁止，沒有約定也可依法聲請，但明文寫出可避免以仲裁條款抗辯。', 'Nothing in {AG} shall prevent either party from seeking injunctive or other interim relief from any competent court.', '本契約不妨礙任一方向法院聲請假處分或其他保全程序。']],
+    ['grant', '授權範圍（地域、期間、可否再授權）', ['license'], /grants?[^.]{0,60}licen[cs]e|授權[^。]{0,10}(?:範圍|地域|期間)|再授權/i, ['trademark'], ['高', '授權契約沒有授權範圍，被授權人可以怎麼用就不清楚。', 'The licensor grants the licensee a [non-exclusive], non-transferable licence to use [__] in [territory] for the term of {AG}, without the right to sublicense.', '授權人授權被授權人於[地域]、[期間]內[非專屬]使用[__]，被授權人不得再授權。']],
+    ['royalty', '權利金計算與查帳', ['license'], /royalt|licen[cs]e fee|權利金|授權金/i, [], ['中', '沒有權利金計算與查帳權，授權人無法確認收入是否正確。', 'The licensee shall pay royalties of [__]% of net sales quarterly and keep accurate records, which the licensor may audit on [30] days’ notice.', '被授權人應按季支付淨銷售額[__]%之權利金，並保存帳冊供授權人查核。']],
+    ['wage', '工資、工時與職務', ['employment'], /salary|wage|remuneration|working hours|工資|薪資|工時|職務/i, [], ['高', '勞動契約沒有工資、工時、職務約定。', null, '乙方之職務為[__]，每月工資新臺幣[__]元，工作時間依勞動基準法及公司工作規則。']],
+  ];
+  const ckWant = CK.filter(c => c[2].includes(CKIND));
+  const ckFind = c => bodyP.filter(b => c[3].test(b.text + ' ' + (b.artTitle || '')));
+  const boilMiss = new Set(miss.map(x => x[0]));
+  const ckMissing = [];
+  for (const c of ckWant) {
+    if (ckFind(c).length || !c[5]) continue;
+    // 已經由「缺少雜項條款」那一則處理的，不重複
+    const bk = { notices: 'notices', assignment: 'assignment', entire: 'entire_agreement', governing_law: 'governing_law', dispute: 'arbitration', fm: 'force_majeure', data: 'data_protection' }[c[0]];
+    if (bk && boilMiss.has(bk)) continue;
+    if (bk && !boilMiss.has(bk) && BOIL.find(x => x[0] === bk)[2].test(all)) continue; // 雜項規則認為有（寫在附件等處）
+    const [sev, why, en, zh] = c[5];
+    const tpl = (ZHDOC ? zh : en) || null;
+    add({ rule: 'ck_missing', sev, title: `缺少「${c[1]}」`, where: [], hits: [], _ck: c[0], _tpl: tpl ? tpl.replace(/\{AG\}/g, ZHDOC ? '本契約' : AG) : null,
+      detail: why + '（以關鍵字判斷；若其實寫在附件或用了不同說法，請以人工確認為準。）', src: '本工具檢核表（' + (KIND_NAME[CKIND] || '契約') + '）' });
+    ckMissing.push(c[0]);
+  }
 
   for (const x of issues) {
     const s = { edits: [], zh: '', alt: [], why: '', fav: null };
@@ -659,7 +803,7 @@ function review(paras, opt = {}) {
         s.zh = '寫明補償也受上限拘束，並把詐欺、故意（及過失致死傷）排除在上限外，避免上限整條被挑戰。';
         s.why = '上限條款沒提補償時，對方會主張補償不受上限限制（補償常被理解為獨立的給付義務）；反之也可能被主張補償已被上限掏空。';
         s.alt.push(`若代表被補償方${capper ? '（' + other(capper) + '）' : ''}：改成「…shall not apply to the indemnities in Article ${indRefs.join(', ')}」。`);
-        if (SINGAPORE) x.detail += '（新加坡 Unfair Contract Terms Act 1977 第2條第1項：不得以契約條款排除或限制因過失致死或傷害的責任；同法第26條另有「國際供貨契約」的例外，本案是否適用需律師判斷。）';
+        if (SINGAPORE) addLaw(x, 'SG-UCTA-2'), x.detail += '（新加坡 Unfair Contract Terms Act 1977 第2條第1項：不得以契約條款排除或限制因過失致死或傷害的責任；同法第26條另有「國際供貨契約」的例外，本案是否適用需律師判斷。）';
         break; }
       case 'conf_exceptions': { const ob = x.where.find(i => /not to disclose|shall not disclose|keep[^.]{0,30}confidential|treat[^.]{0,40}confidential/i.test(TX(i))) ?? x.where[0];
         s.edits.push(app(ob, `The obligations in this Article shall not apply to information which: (a) is or becomes publicly available other than through a breach of ${AG}; (b) was lawfully in the receiving party’s possession before disclosure; (c) is independently developed by the receiving party without use of the Confidential Information; (d) is lawfully obtained from a third party without restriction; or (e) is required to be disclosed by law, court order or a competent authority, provided that the receiving party gives the disclosing party prompt written notice where lawful.`));
@@ -697,6 +841,22 @@ function review(paras, opt = {}) {
           governing_law: ['Governing Law', `${AG.replace(/^t/, 'T')} shall be governed by the laws of [__].`],
           arbitration: ['Dispute Resolution', 'Any dispute arising out of or in connection with this Agreement shall be finally resolved by arbitration administered by [__] in accordance with its rules. The seat of the arbitration shall be [__].'],
           force_majeure: ['Force Majeure', 'Neither party shall be liable for any delay or failure to perform caused by events beyond its reasonable control, provided that it promptly notifies the other party. This shall not excuse any obligation to pay money when due.'] };
+        if (ZHDOC) Object.assign(T2, { notices: ['通知', '依本契約所為之通知，應以書面送達本契約所載地址或他方書面指定之地址或電子郵件信箱，於送達時生效。'],
+          assignment: ['轉讓', '未經他方書面同意，任一方不得將本契約之權利義務之全部或一部轉讓予第三人。'],
+          change_of_control: ['控制權變更', '一方控制權變更時，應於變更後三十日內書面通知他方；他方得於收受通知後六十日內以書面終止本契約。'],
+          relationship: ['當事人關係', '雙方為獨立之契約當事人，本契約不構成雙方間之合夥、合資、代理或僱傭關係。'],
+          third_party: ['第三人權利', '本契約不賦予非契約當事人任何權利。'],
+          data_protection: ['個人資料', '雙方因本契約取得之個人資料，應依個人資料保護法規定，僅於履行本契約之目的範圍內蒐集、處理及利用。'],
+          survival: ['存續', '本契約關於保密、智慧財產權、損害賠償、準據法及管轄之約定，於本契約終止或屆滿後仍繼續有效。'],
+          entire_agreement: ['完整合意', '本契約構成雙方就本契約標的之完整合意，並取代雙方先前之一切書面或口頭協議。'],
+          amendment: ['修改', '本契約之修改，非經雙方書面簽署，不生效力。'],
+          severability: ['可分割性', '本契約任何條款經認定無效或不能執行者，不影響其他條款之效力。'],
+          waiver: ['不棄權', '一方未行使或遲延行使本契約之權利，不視為拋棄該權利。'],
+          language: ['語言', '本契約以中文作成；如有其他語言譯本，以中文本為準。'],
+          headings: ['標題', '本契約各條標題僅為便利參考，不影響條文之解釋。'],
+          governing_law: ['準據法', '本契約以中華民國法律為準據法。'],
+          arbitration: ['管轄', '因本契約涉訟時，雙方合意以臺灣[__]地方法院為第一審管轄法院。'],
+          force_majeure: ['不可抗力', '因天災、戰爭、疫情或其他不可歸責於雙方之事由致不能履約者，受影響之一方應立即通知他方，於該事由存續期間免除履約責任；但金錢給付義務不在此限。'] });
         const hasTitle = issues.some(y => y.rule === 'title');
         for (const k of x.fix || []) if (T2[k] && !(k === 'headings' && hasTitle)) genIns.push(T2[k]);
         s.zh = `新增一般條款：${(x.fix || []).map(k => T2[k] ? T2[k][0] : k).join('、')}。`; s.why = '這些條款在爭議時決定通知是否生效、能否轉讓、契約關係性質、哪些義務終止後仍有效；缺漏時要回到準據法的一般規則，結果較難預測。';
@@ -750,17 +910,57 @@ function review(paras, opt = {}) {
       case 'recall': { const B = BUYER || 'the distributor', S = SELLER || 'the principal'; s.edits.push(app(i0, `${thep(B).replace(/^t/, 'T')} shall keep records of the batch or lot numbers of ${PRODT} supplied to each customer for at least [three (3)] years and shall cooperate fully with ${thep(S)} in any recall or withdrawal of ${PRODT}.`)); s.zh = '加上批號紀錄與配合召回義務。'; s.why = '要召回必須知道貨賣給誰；沒紀錄時召回範圍與補償都會擴大。'; break; }
       case 'xref': s.zh = '更正為正確的條號，或補上所引用的附件。'; break;
       case 'undefined': s.zh = '補上定義，或改成一般小寫用語。'; break;
+      case 'tw_222': { const e = ZHDOC ? zhBefore(i0, Math.max(0, hk), '；但因故意或重大過失所生之責任，不在此限') : beforeEnd(i0, Math.max(0, hk), ', provided that nothing in this Article shall limit or exclude any liability arising from wilful misconduct or gross negligence'); s.edits.push(e);
+        s.zh = '加上但書：故意、重大過失的責任不受免責或上限限制（民法第222條本來就不能預先免除）。'; s.why = '寫明可以避免整條被主張無效，也讓上限在其他情形確定有效。'; s.fav = null; break; }
+      case 'tw_252': if (x.sev !== '提示') { s.edits.push(ZHDOC ? zhBefore(i0, Math.max(0, hk), '。前開違約金為[損害賠償總額之預定][懲罰性違約金，他方仍得另行請求損害賠償]') : beforeEnd(i0, Math.max(0, hk), '. The parties agree that such amount [is a genuine pre-estimate of loss and constitutes the total compensation for such breach] [is payable in addition to any damages recoverable at law]'));
+          s.zh = '寫明違約金是「賠償總額預定」或「懲罰性」二擇一；不寫時依民法第250條視為賠償總額。'; s.why = '性質不同，能不能另外請求損害賠償就不同。'; } else s.zh = '違約金金額請確認與可能損失相當，避免被法院依民法第252條酌減。'; break;
+      case 'tw_19': { const e = ZHDOC ? zhBefore(i0, Math.max(0, hk), '。前開價格僅為建議售價，乙方得自行決定實際轉售價格') : beforeEnd(i0, Math.max(0, hk), '. Any resale price communicated by the supplier is a recommendation only, and the distributor shall remain free to determine its own resale prices'); s.edits.push(e);
+        s.zh = '把「限制轉售價格」改成「建議售價」，經銷商可自行決定實際售價。'; s.why = '公平交易法第19條禁止限制轉售價格（有正當理由除外）。'; s.alt.push('若確有正當理由（例如新品推廣期、防止搭便車），要在契約或內部文件記錄理由與期間。'); break; }
+      case 'tw_20': s.zh = '確認雙方市場地位；限制期間、區域、產品範圍以必要為限。'; break;
+      case 'tw_9_1': if (x.sev === '高') { s.edits.push(ZHDOC ? zhBefore(i0, Math.max(0, hk), '。雇主就勞工離職後不從事競業行為，應按月給付合理補償新臺幣[__]元，期間不得逾二年') : beforeEnd(i0, Math.max(0, hk), '. In consideration of this restriction, the employer shall pay the employee reasonable compensation of [__] per month for the restricted period, which shall not exceed two years'));
+          s.zh = '補上離職後競業的合理補償，並把期間限在二年內。'; s.why = '沒有合理補償，依勞動基準法第9條之1約定無效。'; } else s.zh = '逐項核對四要件：正當營業利益、接觸營業秘密、期間區域範圍合理、合理補償。'; break;
+      case 'tw_pdpa': s.edits.push(ZHDOC ? zhBefore(i0, TX(i0).length - 1, '。雙方蒐集、處理及利用個人資料，應限於履行本契約之特定目的必要範圍內，並採取適當之安全措施') : app(i0, 'Personal data shall be collected, processed and used only to the extent necessary for the specific purpose of performing this Agreement, and each party shall implement appropriate security measures.'));
+        s.zh = '寫明個資的使用目的限於履約所需，並約定安全措施。'; break;
+      case 'tw_tsa': s.edits.push(ZHDOC ? zhBefore(i0, TX(i0).length - 1, '。揭露方得將機密資訊標示「機密」；接收方應限於有知悉必要之人員接觸，並採取與保護自身機密相同程度之保密措施') : app(i0, 'The disclosing party may mark Confidential Information as "Confidential". The receiving party shall restrict access to those of its personnel who need to know it and shall protect it with at least the same degree of care as it uses for its own confidential information.'));
+        s.zh = '加上標示與限制接觸人員：日後主張營業秘密時，可作為「已採取合理保密措施」的證據。'; break;
+      case 'tw_choice': s.zh = '確認選擇外國法是否符合我方利益；若希望適用台灣法的保護規定，需改準據法。'; break;
+      case 'tw_cpa': s.zh = '確認已給消費者合理審閱期間，並檢查有無顯失公平的條款。'; break;
+      case 'tw_arb': s.edits.push(ZHDOC ? zhBefore(i0, Math.max(0, hk), '，並依中華民國仲裁協會之仲裁規則，於臺北以仲裁人[一]人進行仲裁') : beforeEnd(i0, Math.max(0, hk), ', administered by the Chinese Arbitration Association, Taipei in accordance with its arbitration rules. The seat of arbitration shall be Taipei and the tribunal shall consist of [one] arbitrator'));
+        s.zh = '補上仲裁機構、地點、仲裁人人數。'; s.why = '要素不全時，啟動仲裁前要先為程序爭執。'; break;
+      case 'ck_missing': if (x._tpl && lastOp) s.edits.push(newPara(lastOp.i, x._tpl)); s.zh = x._tpl ? '依範本補上這一項（[__] 請依交易條件填寫）。' : '請確認是否需要這一項。'; s.why = x.detail.replace(/（以關鍵字判斷.*$/, ''); break;
       case 'mou_binding': s.zh = '寫明哪些條款具拘束力（常見：保密、排他協商、準據法），其餘不具拘束力。'; break;
     }
     x.sug = s; if (s.fav == null && x.rule !== 'subjective') s.fav = null;
   }
   if (genIns.length && lastOp) {
-    const n = maxArt + 1; const text = [`Article ${n}. General Provisions`, ...genIns.map(([t, b], k) => `${n}.${k + 1} ${t}. ${b}`)].join('\n');
+    const n = maxArt + 1; const text = ZHDOC ? [`第${ZH(n)}條　其他約定`, ...genIns.map(([t, b], k) => `${ZH(k + 1)}、${t}：${b}`)].join('\n') : [`Article ${n}. General Provisions`, ...genIns.map(([t, b], k) => `${n}.${k + 1} ${t}. ${b}`)].join('\n');
     const hold = issues.filter(y => ['boiler', 'compliance', 'title', 'boiler_embedded'].includes(y.rule));
     const owner = hold.find(y => y.rule === 'boiler') || hold[0];
     owner.sug.edits.push(newPara(lastOp.i, text));
-    for (const y of hold) if (y !== owner) y.sug.zh += `（新增文字併入 Article ${n}「General Provisions」，見「${owner.title}」那一則）`;
+    for (const y of hold) if (y !== owner) y.sug.zh += ZHDOC ? `（新增文字併入第${ZH(n)}條「其他約定」，見「${owner.title}」那一則）` : `（新增文字併入 Article ${n}「General Provisions」，見「${owner.title}」那一則）`;
   }
+  // 中文契約：英文範本換成中文範本；沒有中文範本的不給英文改寫（避免中英夾雜）
+  if (ZHDOC) {
+    const ZHFIX = { fm_payment: '；但金錢給付義務不因不可抗力而免除或延後', sub: '。未經他方書面同意，不得委由第三人履行本契約；經同意者，仍應就該第三人之行為負責',
+      conf_exceptions: '。但下列資訊不在此限：（一）已公開或非因接收方違約而公開者；（二）揭露前已合法知悉者；（三）獨立開發者；（四）自有權揭露之第三人合法取得者；（五）依法令或主管機關要求揭露者，但應事先通知揭露方',
+      subjective: '；雙方於[30]日內未能達成協議者，依[__]定之', late_payment: '。逾期未付者，應自到期日起按年息[__]%加計遲延利息',
+      recall: '。經銷商應保存產品批號及銷售對象紀錄，並配合召回' };
+    const ZHPOS = { fm_payment: /不可抗力|天災/, sub: /分包|轉包|再委託|委由第三人|次經銷|下游/, conf_exceptions: /洩漏|洩露|不得[^。]{0,10}揭露|保密義務|負保密/, late_payment: /付款|支付|給付/, recall: /召回|回收/ };
+    const zhPos = x => { for (const i of [x.anchorI, ...x.where].filter(v => v != null)) { const t = TX(i);
+        for (const h of x.hits || []) { const k = h ? t.indexOf(h) : -1; if (k >= 0) return [i, k]; }
+        const re = ZHPOS[x.rule]; if (re) { const m = t.match(re); if (m) return [i, m.index]; } }
+      const re = ZHPOS[x.rule]; if (re && x.rule === 'conf_exceptions') for (const b of bodyP) { const m = b.text.match(re); if (m) return [b.i, m.index]; }
+      return null; };
+    for (const x of issues) { const s = x.sug; if (!s) continue; let dropped = 0;
+      s.edits = s.edits.flatMap(e => { if (!e.ins || /[\u4e00-\u9fff]/.test(e.ins) || !/[A-Za-z]{3,}(?:\s+[A-Za-z]{2,}){2}/.test(e.ins)) return [e];
+        if (ZHFIX[x.rule] && !e.after && !(x.rule === 'subjective' && x.sev !== '中')) { const pos = zhPos(x); if (pos) { const ed = zhBefore(pos[0], pos[1], ZHFIX[x.rule]);
+            if (/[：:]/.test(TX(pos[0])[ed.a - 1] || '')) { const art = blocks[pos[0]].art; let li = pos[0]; while (blocks[li + 1] && blocks[li + 1].kind === 'para' && blocks[li + 1].art === art && art != null && !/^第/.test(blocks[li + 1].label || '')) li++; return [newPara(li, '前項情形，' + ZHFIX[x.rule].replace(/^[；。]\s*(?:但)?/, '') + '。')]; }
+            return [ed]; } }
+        dropped++; return []; });
+      if (dropped && !s.edits.length) s.zh = (s.zh ? s.zh + '（中文契約：請依此方向自行改寫條文。）' : '請依說明自行改寫條文。'); }
+  }
+  // 台灣法：仲裁要素改由 tw_arb（仲裁法）處理
+  if (TWLAW) for (let k = issues.length - 1; k >= 0; k--) if (issues[k].rule === 'arbitration') issues.splice(k, 1);
   // 錨點：要畫底色的那一句（原文找得到才算）
   for (const x of issues) {
     const i = x.anchorI != null ? x.anchorI : x.where[0];
@@ -775,7 +975,14 @@ function review(paras, opt = {}) {
   const order = { '高': 0, '中': 1, '低': 2, '提示': 3 };
   issues.sort((a, b) => order[a.sev] - order[b.sev] || (a.where[0] ?? 1e9) - (b.where[0] ?? 1e9));
   issues.forEach((x, k) => x.id = 'I' + (k + 1));
-  return { blocks, title, kind: KIND, kindName: KIND_NAME[KIND], defs, periods: per, issues, typeName: TYPE_NAME, parties: PARTIES, law: LAW };
+  // ---- 檢核表狀態（批註都產生完、錨點算好之後） ----
+  const checklist = ckWant.map(c => {
+    const found = ckFind(c), warn = issues.filter(x => c[4].includes(x.rule) && (!x.where.length || !found.length || x.where.some(i => found.some(b => b.i === i))));
+    const missI = issues.find(x => x.rule === 'ck_missing' && x._ck === c[0]) || issues.find(x => x.rule === 'boiler' && (x.fix || []).includes({ notices: 'notices', assignment: 'assignment', entire: 'entire_agreement', governing_law: 'governing_law', dispute: 'arbitration', fm: 'force_majeure', data: 'data_protection' }[c[0]]));
+    const st = !found.length && (missI || warn.length) ? 'miss' : warn.length ? 'warn' : found.length ? 'ok' : c[5] ? 'miss' : 'na';
+    return { id: c[0], name: c[1], st, refs: found.slice(0, 4).map(b => ({ i: b.i, ref: b.ref || '' })), issues: (st === 'miss' && missI ? [missI] : warn).map(x => x.id) };
+  });
+  return { blocks, title, kind: KIND, kindName: KIND_NAME[KIND], defs, periods: per, issues, typeName: TYPE_NAME, parties: PARTIES, law: LAWX, twLaw: TWLAW, zhDoc: ZHDOC, checklist, ckKind: CKIND };
 }
 
 /** 某一段的修改 → 片段 [{t, k:'=', '-', '+'}]（給畫面與匯出用；edits 不可重疊，依位置排序） */
