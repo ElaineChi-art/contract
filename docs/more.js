@@ -245,7 +245,7 @@ function titleCheck(r, want) {
   if (hd) { pts.push(`契約已有「標題不影響解釋」條款（${R(hd)}）。`); q.push(hd.i); } else pts.push('契約沒有「標題僅供參考、不影響解釋」條款，改標題前應先補上。');
   const ent = at(/entire agreement|supersede|完整(?:協議|合意)/i); if (ent && !/reli(?:ed|ance)/i.test(ent.text)) pts.push(`完整協議條款（${R(ent)}）沒有「不信賴先前說法」的聲明，擋不住「當初說好我是總經銷」這種主張。`);
   let alt = want; if (f.excl === false && !/non-?\s?exclusive|非獨家/i.test(want)) alt = CJK.test(want) ? '非獨家' + want : (want === want.toUpperCase() || /^[A-Z]{3}/.test(cur) ? 'NON-EXCLUSIVE ' + want.toUpperCase() : 'Non-Exclusive ' + want);
-  const laws = /singapore/i.test(r.law || '') ? ['新加坡：Guy Neale v Ku De Ta SG Pte Ltd [2015] SGCA 28, [53]（看實際約定，不以當事人的標籤為準）', '新加坡：Sembcorp Marine v PPL Holdings [2013] SGCA 43, [101]（默示條款以契約有缺口且為商業效果所必要為前提）', '新加坡：Skandinaviska Enskilda Banken v Asia Pacific Breweries [2011] SGCA 22（表見代理須以本人曾作出授權外觀為前提）'] : r.twLaw ? ['民法第98條：解釋意思表示，應探求當事人之真意，不得拘泥於所用之辭句。'] : [];
+  const laws = /singapore/i.test(r.law || '') ? ['新加坡：Guy Neale v Ku De Ta SG Pte Ltd [2015] SGCA 28, [53]（看實際約定，不以當事人的標籤為準；附帶說明）', '新加坡：Sembcorp Marine v PPL Holdings [2013] SGCA 43, [94]–[101]（默示條款以契約有未預見的缺口、為商業效果所必要，且當事人顯然會同意為前提）', '新加坡：Skandinaviska Enskilda Banken v Asia Pacific Breweries [2011] SGCA 22, [38]、[51]、[53]（表見代理須以本人曾作出授權外觀為前提，代理人不能自我授權）'] : r.twLaw ? ['民法第98條：解釋意思表示，應探求當事人之真意，不得拘泥於所用之辭句。'] : [];
   return { cur, want, verdict, level, pts, quotes: [...new Set(q)], alt, laws };
 }
 
