@@ -104,9 +104,10 @@ function textParas(t) {
   lines.forEach(l => { const k = l.trim(); if (k && k.length < 90) cnt[k] = (cnt[k] || 0) + 1; });
   const pageNo = /^(?:page\s*\d+(?:\s*of\s*\d+)?|\d+\s*(?:of|\/)\s*\d+|-\s*\d+\s*-|第\s*\d+\s*頁(?:，?共\s*\d+\s*頁)?)$/i;
   const seen = {};
-  t = lines.filter(l => { const k = l.trim(); const dup = seen[k]; seen[k] = 1; return !(k && ((cnt[k] >= 2 && dup && !/^\(?[a-z0-9]{1,3}[.)]/i.test(k)) || pageNo.test(k) || /\bPAGE\s*\d+\s*$/.test(k))); }).join('\n');
-  const raw = t.replace(/\r/g, '').split(/\n\s*\n|\n(?=\s*(?:Article|ARTICLE|Section|SECTION|Clause|\d{1,2}(?:\.\d{1,2})+\.?\s|\d{1,2}\.\s+[A-Z]|\([a-z]{1,4}\)\s|\([ivx]+\)\s|第[一二三四五六七八九十百〇\d]+條|[一二三四五六七八九十]+、))/)
-    .map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const headLine = /^\s*(?:第\s*[一二三四五六七八九十百\d]+\s*條[\s　]*[^。，；：:\d]{0,20}|(?:Article|ARTICLE|Section|SECTION)\s+\d+\.?[^.;,]{0,50})\s*$/;
+  t = lines.filter(l => { const k = l.trim(); const dup = seen[k]; seen[k] = 1; return !(k && ((cnt[k] >= 2 && dup && !/^\(?[a-z0-9]{1,3}[.)]/i.test(k)) || pageNo.test(k) || /\bPAGE\s*\d+\s*$/.test(k))); }).map(l => headLine.test(l) ? '\n' + l + '\n' : l).join('\n');
+  const raw = t.replace(/\r/g, '').split(/\n\s*\n|\n(?=\s*(?:Article|ARTICLE|Section|SECTION|Clause|\d{1,2}(?:\.\d{1,2})+\.?\s|\d{1,2}(?:-\d{1,2}){1,3}[.、]?\s*[（(]?[一-鿿]|\d{1,2}\.\s+[A-Z]|\([a-z]{1,4}\)\s|\([ivx]+\)\s|第[一二三四五六七八九十百〇\d]+條|[一二三四五六七八九十]+、))/)
+    .map(s => s.replace(/([\u4e00-\u9fff，、。；：）])\s*\n\s*(?=[\u4e00-\u9fff，、。；：（(A-Za-z0-9])/g, '$1').replace(/\s+/g, ' ').trim()).filter(Boolean);
   const out = [];
   for (const s of raw) { const prev = out[out.length - 1];
     if (prev && !/[.;:。；：!?」)]$/.test(prev) && !INLINE_LABEL.test(s) && !HEAD_RE.test(s) && prev.length > 40) out[out.length - 1] = prev + ' ' + s; else out.push(s); }
@@ -116,7 +117,7 @@ function textParas(t) {
 // ---------- 2. 結構 ----------
 const HEAD_RE = /^(?:(?:Article|ARTICLE|Section|SECTION|Clause|CLAUSE)\s+(\d+)\b\.?|第\s*([一二三四五六七八九十百〇\d]+)\s*條)\s*(.*)$/;
 const ZHNUM = s => { if (/^\d+$/.test(s)) return +s; const d = '〇一二三四五六七八九'; let n = 0, cur = 0; for (const ch of s) { if (ch === '十') { n += (cur || 1) * 10; cur = 0; } else if (ch === '百') { n += (cur || 1) * 100; cur = 0; } else cur = d.indexOf(ch); } return n + cur; };
-const INLINE_LABEL = /^((?:\d{1,2}\.)+\d{1,2}\.?|\d{1,2}\.(?=\s)|\([a-z]{1,2}\)|\([ivx]{1,5}\)|\(\d{1,2}\)|[一二三四五六七八九十]+、)\s*/;
+const INLINE_LABEL = /^((?:\d{1,2}\.)+\d{1,2}\.?|\d{1,2}(?:-\d{1,2}){1,3}[.、]?(?=\s*[（(]?[一-鿿])|\d{1,2}\.(?=\s)|\([a-z]{1,2}\)|\([ivx]{1,5}\)|\(\d{1,2}\)|[一二三四五六七八九十]+、)\s*/;
 
 function structure(paras) {
   const blocks = []; let art = null, artTitle = '', lastNum = '', title = '';
@@ -129,14 +130,14 @@ function structure(paras) {
       blocks.push({ kind: 'head', art, ref: String(art), text, title: artTitle, pi: p.pi }); continue;
     }
     if (isAppendix) { art = null; artTitle = text; lastNum = ''; blocks.push({ kind: 'head', art: null, ref: text.replace(/\s+/g, ' ').slice(0, 20), text, title: text, appendix: true }); continue; }
-    if (!label) { const m = text.match(INLINE_LABEL); if (m && text.length - m[0].length >= 25 && !/^\s*(?:g|kg|mg|ml|cm|mm|%)\b/.test(text.slice(m[0].length))) { label = m[1]; text = text.slice(m[0].length); } }
+    if (!label) { const m = text.match(INLINE_LABEL); if (m && text.length - m[0].length >= (/^\d+-\d/.test(m[0]) ? 4 : 25) && !/^\s*(?:g|kg|mg|ml|cm|mm|%)\b/.test(text.slice(m[0].length))) { label = m[1]; text = text.slice(m[0].length); } }
     let ref = '';
     const zl = label && label.match(/^第\s*([一二三四五六七八九十百〇\d]+)\s*條$/);
     if (zl) { art = ZHNUM(zl[1]); artTitle = text.length < 30 ? text.replace(/[：:]\s*$/, '') : ''; lastNum = '第' + zl[1] + '條'; blocks.push({ kind: 'para', art, artTitle, label, ref: lastNum, text, pi: p.pi }); continue; }
     if (label && /^第.+條$/.test(lastNum) && /^[一二三四五六七八九十]+、$/.test(label)) { ref = lastNum + '第' + label.replace('、', '') + '項'; blocks.push({ kind: 'para', art, artTitle, label, ref, text, pi: p.pi }); continue; }
     if (label) {
-      const L = label.replace(/\.$/, '');
-      if (/^\d+(\.\d+)+$/.test(L)) { ref = L; lastNum = L; }
+      const L = label.replace(/[.、]$/, '');
+      if (/^\d+([.-]\d+)+$/.test(L)) { ref = L; lastNum = L; }
       else if (/^\d+$/.test(L)) { ref = art != null && /^\(/.test(label) ? lastNum + '(' + L + ')' : (art != null && L !== String(art) ? String(art) + '.' + L : L); if (!/^\(/.test(label)) lastNum = ref; }
       else ref = (lastNum || '') + (label.startsWith('(') ? label : '(' + label.replace(/[、.]/g, '') + ')');
     }
@@ -158,7 +159,7 @@ function definitions(blocks) {
     for (const m of s.matchAll(/[“"「]([^”"」]{2,40})[”"」]\s*(?:shall mean|means|shall have the meaning|has the meaning|refers to|shall refer to|shall encompass|under this AGREEMENT shall|係指|指)/gi)) add(m[1], b.i, 'def');
     for (const m of s.matchAll(/\((?:hereinafter|herein|collectively|each|individually|together)?[^()]{0,40}?(?:referred to as|called|the)\s*(?:the\s*)?[“"「]([^”"」]{2,40})[”"」]\s*\)/gi)) add(m[1], b.i, 'paren');
     for (const m of s.matchAll(/\(\s*(?:the\s+)?[“"「]([^”"」]{2,40})[”"」]\s*\)/g)) add(m[1], b.i, 'paren');
-    for (const m of s.matchAll(/（以下(?:簡稱|稱)[「“]?([^」”）]{1,20})[」”]?）/g)) add(m[1], b.i, 'zh');
+    for (const m of s.matchAll(/[（(](?:以下|下)(?:簡稱|合稱|稱)(?:為|：|:)?[「“"]?([^」”）)"]{1,20})[」”"]?[）)]/g)) add(m[1], b.i, 'zh');
   }
   return defs;
 }
@@ -235,7 +236,13 @@ function snippet(t, idx, len) { const a = Math.max(0, idx - 60); return (a ? '�
 // ---------- 當事人、句子 ----------
 function partiesOf(blocks, defs) {
   const pb = blocks.slice(0, 8).find(b => /by and between|between|立約人|立契約書人/i.test(b.text));
-  if (!pb) return [];
+  // 中文契約：（下稱甲方）、甲方：○○公司
+  const zh = [...new Set(blocks.slice(0, 14).flatMap(b => [...b.text.matchAll(/[（(](?:以下|下)(?:簡稱|稱)(?:為|：|:)?[「“"]?([\u4e00-\u9fff]{1,4}(?:方|人|商|公司|戶|主))[」”"]?[）)]/g), ...b.text.matchAll(/(?:^|\s)(甲方|乙方|買方|賣方|委託人|受託人|出租人|承租人|授權人|被授權人)\s*[：:]/g)].map(m => m[1])))].slice(0, 2);
+  // 沒有「between」前言的範本：以大寫開頭、反覆出現的角色詞當當事人
+  if (!pb && zh.length < 2) { const t = blocks.map(b => b.text).join(' '), n = w => (t.match(new RegExp('\\b[Tt]he ' + w + '\\b', 'g')) || []).length;
+    const top = ws => ws.map(w => [w, n(w)]).filter(x => x[1] >= 5).sort((a, b) => b[1] - a[1])[0];
+    const s = top(['Supplier', 'Seller', 'Principal', 'Licensor', 'Manufacturer', 'Landlord', 'Lessor', 'Company', 'Contractor', 'Consultant', 'Service Provider']), d = top(['Distributor', 'Buyer', 'Purchaser', 'Licensee', 'Reseller', 'Tenant', 'Lessee', 'Customer', 'Client', 'Agent']); if (s && d) return [s[0], d[0]]; }
+  if (!pb || (zh.length === 2 && !/between/i.test(pb.text))) return zh.length === 2 ? zh : [];
   return Object.values(defs).filter(d => d.at === pb.i && /^[A-Z][A-Z ]+$/.test(d.term) && !/AGREEMENT|EFFECTIVE|DATE|CONTRACT/.test(d.term)).map(d => d.term).slice(0, 2);
 }
 function sentences(t) {   // 句子切點（不切在 No. / Co. / Ltd. / e.g. 等縮寫）
@@ -258,6 +265,9 @@ function review(paras, opt = {}) {
   const R = b => b.ref || ('第' + (b.i + 1) + '段');
   const refs = new Set(blocks.filter(b => b.ref).map(b => b.ref));
   blocks.filter(b => b.kind === 'head' && b.art != null).forEach(b => refs.add(String(b.art)));
+  // 範本裡的選用條文：條號寫在引號或方括號後面（“2.4 In each…）也算存在
+  for (const m of all.matchAll(/(?:[“"\[(]\s*|\]\s*)(\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\s+[\["“(]?[A-Z\u4e00-\u9fff]/g)) refs.add(m[1]);
+  for (const b of P) { const m = b.text.match(/^(\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\s/); if (m) refs.add(m[1]); }
   const has = re => re.test(all);
 
   // R1 交叉引用不存在
@@ -265,12 +275,12 @@ function review(paras, opt = {}) {
     const base = m[1], sub = (m[2] || '').replace(/\s/g, ''); const full = base + sub;
     if (refs.has(full)) continue;
     if (!refs.has(base) && !refs.has(base.split('.')[0])) continue; // 引用外部文件，不判斷
-    if (!refs.has(base) || (sub && !refs.has(full))) add({ rule: 'xref', sev: '高', title: `引用的「${m[0].trim()}」在本契約找不到`, where: [b.i], hits: [m[0]], quote: snippet(b.text, m.index, m[0].length),
+    if (!refs.has(base) || (sub && !refs.has(full))) if (issues.some(x => x.rule === 'xref' && x.title === `引用的「${m[0].trim()}」在本契約找不到`)) issues.find(x => x.rule === 'xref' && x.title === `引用的「${m[0].trim()}」在本契約找不到`).where.push(b.i); else add({ rule: 'xref', sev: '高', title: `引用的「${m[0].trim()}」在本契約找不到`, where: [b.i], hits: [m[0]], quote: snippet(b.text, m.index, m[0].length),
       detail: !refs.has(base) ? `本契約沒有編號 ${base} 的條款。` : `第 ${base} 條存在，但底下沒有 ${sub}（目前 ${base} 底下的款次：${[...refs].filter(r => r.startsWith(base + '(')).join('、') || '無'}）。`,
       src: SRC.draft, fix: [] });
   }
   for (const b of P) for (const m of b.text.matchAll(/\b(Appendix|Annex|Schedule|Exhibit)\s+([A-Z0-9]{1,2})\b/g)) {
-    const re = new RegExp('^' + m[1] + '\\s+' + m[2] + '\\b', 'i');
+    const re = new RegExp('^' + m[1] + '\\s+' + m[2] + '\\b|(?:^|[.\\s])' + m[1] + '\\s+' + m[2] + '\\s*[:：]', 'i');
     if (!blocks.some(x => re.test(x.text.trim()))) { if (!issues.some(x => x.rule === 'xref' && x.hits[0] === m[0])) add({ rule: 'xref', sev: '中', title: `引用的「${m[0]}」沒有附在契約裡`, where: [b.i], hits: [m[0]], quote: snippet(b.text, m.index, m[0].length), detail: '找不到同名的附件標題。若附件另行提供，請確認版本一致。', src: SRC.draft, fix: [] }); }
   }
 
@@ -322,12 +332,12 @@ function review(paras, opt = {}) {
     ['relationship', '當事人關係（非代理／合夥）', /independent contractor|nothing[^.]{0,120}(?:partnership|joint venture|agency|employment)|relationship of the parties|不構成.{0,10}(?:代理|合夥|僱傭)/i],
     ['third_party', '排除第三人權利', /third part(?:y|ies)[^.]{0,40}(?:rights|beneficiar)|rights of third parties|第三人.{0,10}(?:權利|主張)/i],
     ['data_protection', '個人資料保護', /personal data|data protection|privacy|個人資料|個資/i],
-    ['survival', '終止後存續條款', /surviv|存續/i],
+    ['survival', '終止後存續條款', /surviv|(?:continue|remain)[^.]{0,20}in (?:full )?force[^.]{0,60}after (?:the )?(?:termination|expir)|存續/i],
     ['entire_agreement', '完整協議', /entire agreement|whole agreement|supersedes? all prior|完整協議|全部合意/i],
     ['amendment', '修改須書面', /(?:amend|modif|vari)\w*[^.]{0,80}(?:in writing|written)|修改.{0,10}書面/i],
     ['severability', '可分割（部分無效）', /severab|invalid[^.]{0,100}(?:remaining|remainder|other provisions)|無效.{0,20}其餘/i],
     ['waiver', '不棄權', /no (?:failure|delay)[^.]{0,80}waiver|waiver[^.]{0,120}(?:in writing|written)|failure[^.]{0,80}(?:to enforce|to exercise)[^.]{0,80}(?:not|no)[^.]{0,30}waive|shall not (?:operate|constitute|be (?:deemed|construed))[^.]{0,20}waiver|non-?waiver|不視為.{0,6}拋棄/i],
-    ['language', '語言版本效力', /(?:prevail|govern|control)[^.]{0,40}(?:version|language|text)|(?:English|Chinese) (?:version|language|text)[^.]{0,40}prevail|以.{0,6}文.{0,4}為準/i],
+    ['language', '語言版本效力', /language of (?:this |the )?(?:contract|agreement)|(?:prevail|govern|control)[^.]{0,40}(?:version|language|text)|(?:English|Chinese) (?:version|language|text)[^.]{0,40}prevail|以.{0,6}文.{0,4}為準/i],
     ['headings', '標題僅供參考', /headings?[^.]{0,80}(?:convenience|not affect|reference only|interpretation)|標題.{0,20}(?:便利|參考)/i],
     ['governing_law', '準據法', /governed by|governing law|準據法/i],
     ['arbitration', '爭議解決', /arbitrat|jurisdiction of|courts? of|仲裁|管轄法院/i],
@@ -418,15 +428,15 @@ function review(paras, opt = {}) {
 
   // R13 下游／分包
   const subHits = P.filter(b => /sub-?(?:agents?|distributors?|dealers?|contractors?|licensees?)\b|subcontract|下游|再委任|轉授權|複代理/i.test(b.text));
-  const SUBRULE = /(?:shall not|may not|must not|is not (?:entitled|permitted))[^.]{0,80}(?:appoint|engage|subcontract|sub-?licen|sub-?distribut|sub-?agent)|(?:appoint|engage|subcontract)\w*[^.]{0,40}sub-?\w+[^.]{0,60}(?:prior written consent|without the (?:prior )?(?:written )?consent)|不得.{0,10}(?:委任|轉授權|複代理|下游)/i;
-  if (['distribution', 'service'].includes(KIND) && subHits.length && !all.split(/(?<=\.)\s/).some(x => /sub-?\w+|subcontract|下游|轉授權/i.test(x) && SUBRULE.test(x)))
+  const SUBRULE = /(?:shall not|may not|must not|is not (?:entitled|permitted))[^.]{0,80}(?:appoint|engage|subcontract|sub-?licen|sub-?distribut|sub-?agent)|(?:appoint|engage|subcontract)\w*[^.]{0,40}sub-?\w+[^.]{0,60}(?:prior written consent|without the (?:prior )?(?:written )?consent)|不得.{0,10}(?:委任|轉授權|再授權|複代理|下游|分包|轉包)|sub-?\s?(?:distribut|agent|dealer|contract)\w*[^.]{0,100}without[^.]{0,40}consent/i;
+  if (['distribution', 'service'].includes(KIND) && subHits.length && !P.some(b => /^(?:sub-?contract|appoint|delegate|engage)/i.test(b.text) && blocks.slice(Math.max(0, b.i - 4), b.i).some(x => /shall not|may not|neither party|personal to the part/i.test(x.text))) && !all.split(/(?<=\.)\s/).some(x => /sub-?\w+|subcontract|下游|轉授權/i.test(x) && SUBRULE.test(x)))
     add({ rule: 'sub', sev: '中', title: '提到下游代理／分包，但沒有規定可不可以找', where: subHits.map(b => b.i), hits: [], quote: subHits[0].text.slice(0, 160) + '…',
       detail: `${subHits.map(R).join('、')} 提到下游（sub-agents 等），但整份契約沒有條款規定能否委任下游、要不要事先同意、誰負責。`, src: SRC.sourcing + '（分包）', fix: ['assignment'] });
 
   // R14 商標使用
   for (const b of P) if (/trademark|brand name|trade name|商標/i.test(b.text) && /(?:permit|grant|licen[cs]e|authori[sz]e)\w*[^.]{0,80}(?:to use|use of|reasonable use|right to use)|授權.{0,6}使用|同意.{0,6}使用/i.test(b.text) && !/contest|infring/i.test(b.text.slice(0, 60))) {
     const need = [['非專屬', /non-?exclusive|非專屬/i], ['不得轉讓或再授權', /non-?transferable|not (?:be )?(?:assign|transfer|sub-?licen)|不得.{0,6}(?:轉讓|再授權)/i], ['終止後停止使用', /(?:cease|discontinue|stop)[^.]{0,60}use|upon (?:the )?(?:termination|expiration)[^.]{0,120}(?:trademark|brand)|終止.{0,20}停止使用/i]];
-    const mm = need.filter(x => !x[1].test(b.text) && !x[1].test(all.slice(0, 0)));
+    const mm = need.filter(x => !x[1].test(b.text) && !(/licen[cs]|授權/i.test(title || '') && x[1].test(all)) && !(/終止後/.test(x[0]) && /(?:cease|discontinue|stop)[^.]{0,80}use[^.]{0,40}trade ?marks?/i.test(all)));
     if (mm.length === need.length || mm.length >= 2) add({ rule: 'trademark', sev: '中', title: `${R(b)}：商標使用授權沒寫 ${mm.map(x => x[0]).join('、')}`, where: [b.i], hits: [], quote: b.text.slice(0, 180) + '…',
       detail: '商標授權範圍不清楚時，對方可能主張可再授權給下游，或合約結束後繼續使用。', src: SRC.sourcing + '（智慧財產權）', fix: ['ip'] });
     break;
@@ -623,10 +633,10 @@ function review(paras, opt = {}) {
   const maxArt = Math.max(0, ...blocks.filter(b => b.art != null && (b.kind === 'head' || /^第/.test(b.label || ''))).map(b => b.art));
   const artRef = re => { const h = blocks.find(b => b.kind === 'head' && b.art != null && re.test(b.title || b.text)); return h ? 'Article ' + h.art : null; };
   const near = (t, idx) => { let best = null, bi = -1; for (const p of PARTIES) { const k = t.lastIndexOf(p, idx); if (k > bi) { bi = k; best = p; } } return best; };
-  const TX = i => blocks[i].text;
+  const TX = i => (blocks[i] || { text: '' }).text;
   const find = (i, w, from = 0) => { const k = TX(i).indexOf(w, from); return k; };
   const rep = (i, w, ins, from = 0) => { const k = find(i, w, from); return k < 0 ? null : { i, a: k, z: k + w.length, ins }; };
-  const app = (i, ins) => ({ i, a: TX(i).length, z: TX(i).length, ins: ' ' + ins });
+  const app = (i, ins) => blocks[i] ? ({ i, a: TX(i).length, z: TX(i).length, ins: ' ' + ins }) : lastOp ? { i: lastOp.i, after: true, ins } : null;
   const beforeEnd = (i, idx, ins) => { const [, z] = sentAt(TX(i), idx); let e = z; while (e > 0 && /[.;:\s]/.test(TX(i)[e - 1])) e--; return { i, a: e, z: e, ins }; };
   const delSent = (i, s) => { const k = find(i, s); if (k < 0) return null; const a = k > 0 && TX(i)[k - 1] === ' ' ? k - 1 : k; return { i, a, z: k + s.length, ins: '' }; };
   const newPara = (i, ins) => ({ i, after: true, ins });
@@ -728,7 +738,7 @@ function review(paras, opt = {}) {
     ['acceptance', '驗收標準', ['service'], /accept(?:ance|ed)|驗收/i, [], ['中', '服務或成果沒有驗收標準，對方可以一直說不滿意而不付款，或我方無法拒收。', 'Each deliverable shall be deemed accepted unless the customer notifies a material non-conformity in writing within [10] business days after delivery.', '受託人交付成果後，委託人應於[10]個工作日內驗收；逾期未以書面提出具體瑕疵者，視為驗收合格。']],
     ['warranty', '瑕疵擔保與保證', ['distribution', 'service', 'license', 'generic'], /warrant|guarantee|瑕疵|保證|擔保/i, ['warranty_excl'], ['中', '沒有保證條款時，瑕疵責任只能回到法定規定，範圍與期間不明。', 'The supplier warrants that the [products/services] shall conform to the agreed specifications for a period of [12] months from delivery.', '出賣人（受託人）保證標的符合約定規格，保固期間自交付日起[12]個月。']],
     ['liability', '責任限制與排除', ['distribution', 'service', 'license', 'generic'], /limitation of liability|total (?:cumulative |aggregate )?liability|shall not exceed|(?:indirect|consequential|special|incidental) (?:loss|damage)|責任上限|賠償總額|間接損害|所失利益|不負[^。]{0,6}責任/i, ['cap_indemnity', 'cap_oneside', 'excl_in_fm', 'tw_222'], ['中', '沒有責任上限，一次違約的賠償可能遠超過契約金額。', "Except for liability arising from wilful misconduct, gross negligence, breach of confidentiality or the indemnities, each party's total liability under {AG} shall not exceed the amounts paid or payable under {AG} in the [12] months preceding the claim.", '除故意、重大過失、違反保密義務或補償責任外，任一方依本契約所負賠償責任總額，以請求前[12]個月內依本契約已付或應付之金額為上限。']],
-    ['indemnity', '補償（第三人求償）', ['distribution', 'service', 'license'], /indemnif|hold harmless|第三人[^。]{0,20}(?:請求|主張|求償)|補償/i, ['cap_indemnity'], ['中', '第三人（例如消費者、權利人）向我方求償時，沒有補償條款就要自己承擔或另行訴訟。', 'Each party shall indemnify the other against any third-party claim to the extent arising from its breach of {AG} or its negligence.', '因一方違約或過失致第三人向他方請求者，該方應負責處理並賠償他方因此所受之損害。']],
+    ['indemnity', '補償（第三人求償）', ['distribution', 'service', 'license'], /indemnif|hold harmless|第三人[^。]{0,20}(?:請求|主張|求償|權益[^。]{0,20}負責)|補償/i, ['cap_indemnity'], ['中', '第三人（例如消費者、權利人）向我方求償時，沒有補償條款就要自己承擔或另行訴訟。', 'Each party shall indemnify the other against any third-party claim to the extent arising from its breach of {AG} or its negligence.', '因一方違約或過失致第三人向他方請求者，該方應負責處理並賠償他方因此所受之損害。']],
     ['ip', '智慧財產與商標', ['distribution', 'license', 'service'], /trademark|trade name|intellectual property|patent|copyright|商標|智慧財產|著作權|專利/i, ['trademark'], ['中', '沒有約定商標使用或成果歸屬，事後會爭執誰能用、誰擁有。', 'All intellectual property rights in the [products/deliverables] shall remain with [__]. No licence is granted except as expressly set out in {AG}.', '標的之智慧財產權歸屬[__]；除本契約明定者外，不授予他方任何權利。']],
     ['confidentiality', '保密義務與例外', ['distribution', 'service', 'license', 'nda', 'employment', 'generic', 'jv', 'spa'], /confidential|保密|機密/i, ['conf_exceptions', 'conf_term', 'tw_tsa'], ['中', '雙方會交換價格、客戶、技術資訊；沒有保密條款就沒有契約上的保密義務。', 'Each party shall keep confidential all non-public information received from the other party under {AG} and use it only for the purpose of {AG}, during the term and for [3] years thereafter.', '雙方因本契約知悉他方之非公開資訊，應予保密，僅得為履行本契約使用；本義務於契約終止後[3]年內仍有效。']],
     ['compliance', '遵守法令／反貪腐', ['distribution', 'service'], /comply with (?:all )?(?:applicable )?laws|anti-?(?:bribery|corruption)|遵守[^。]{0,10}法令|反貪/i, ['compliance'], null],
@@ -930,6 +940,7 @@ function review(paras, opt = {}) {
       case 'ck_missing': if (x._tpl && lastOp) s.edits.push(newPara(lastOp.i, x._tpl)); s.zh = x._tpl ? '依範本補上這一項（[__] 請依交易條件填寫）。' : '請確認是否需要這一項。'; s.why = x.detail.replace(/（以關鍵字判斷.*$/, ''); break;
       case 'mou_binding': s.zh = '寫明哪些條款具拘束力（常見：保密、排他協商、準據法），其餘不具拘束力。'; break;
     }
+    s.edits = s.edits.filter(e => e && blocks[e.i]);
     x.sug = s; if (s.fav == null && x.rule !== 'subjective') s.fav = null;
   }
   if (genIns.length && lastOp) {
@@ -1092,12 +1103,15 @@ function markPara(inner, ops, meta) {
     if (phase === 'post') { for (const ch of ops.ch) if (ch.b === x && ch.ins && !doneIns.has(ch)) { doneIns.add(ch); o += insXml(ch.ins, rPr, ch.id); } if (!doneE.has(x)) { doneE.add(x); o += endsAt(x); } }
     else { if (!doneS.has(x)) { doneS.add(x); o += startsAt(x); } for (const ch of ops.ch) if (ch.a === x && ch.b === x && ch.ins && !doneIns.has(ch)) { doneIns.add(ch); o += insXml(ch.ins, rPr, ch.id); } }
     return o; };
+  // 原檔本來就有的追蹤修訂：插入的文字不能巢狀放進 <w:ins>，先關閉、插入、再開回
+  let inIns = '';
+  const flushX = (x, rPr, ph) => { const o = flushAt(x, rPr, ph); return inIns && /<w:ins\b/.test(o) ? '</w:ins>' + o + inIns.replace(/w:id="\d+"/, () => `w:id="${9e5 + (meta.rq = (meta.rq || 0) + 1)}"`) : o; };
   for (const s of out) {
-    if (!s.run || s.e === s.s) { h += s.run ? emitRun(s, false) : s.x; continue; }
-    h += flushAt(s.s, s.rPr || lastRPr, 'pre');
+    if (!s.run || s.e === s.s) { const x = s.run ? emitRun(s, false) : s.x; if (!s.run) for (const m of x.matchAll(/<w:ins\b[^>]*>|<\/w:ins>/g)) inIns = m[0] === '</w:ins>' || /\/>$/.test(m[0]) ? '' : m[0]; h += x; continue; }
+    h += flushX(s.s, s.rPr || lastRPr, 'pre');
     const del = ops.ch.find(ch => ch.b > ch.a && s.s >= ch.a && s.e <= ch.b);
     h += del ? `<w:del w:id="${del.id + 100000}" w:author="${AU}" w:date="${D}">${emitRun(s, true)}</w:del>` : emitRun(s, false);
-    h += flushAt(s.e, s.rPr || lastRPr, 'post');
+    h += flushX(s.e, s.rPr || lastRPr, 'post');
   }
   // 段尾（或空段）還沒插入的
   h += flushAt(total, lastRPr, 'pre') + flushAt(total, lastRPr, 'post');
@@ -1133,12 +1147,12 @@ async function exportReview(buf, r, opt, JSZip) {
     const s = x.sug || { edits: [] };
     const fav = s.fav ? (opt.me ? (s.fav === opt.me ? `對我方（${opt.me}）有利；對方可能要求修改` : `對 ${s.fav} 有利，對我方不利`) : `目前條文對 ${s.fav} 有利`) : '';
     const red = (s.edits || []).map(e => { const bt = r.blocks[e.i]; if (e.after) return `新增：${e.ins}`; const d = bt.text.slice(e.a, e.z).trim(); return `${bt.ref ? bt.ref + '：' : ''}${d ? `刪除「${d}」` : ''}${d && e.ins.trim() ? '，' : ''}${e.ins.trim() ? `${d ? '改為' : '增加'}「${e.ins.trim()}」` : ''}`; }).join('\n');
-    const text = [`【${SEVW[x.sev]}】${x.title}`, x.detail, fav ? `立場：${fav}` : '', s.why ? `為什麼要改：${s.why}` : '', red ? `建議修改${opt.track ? '（已用追蹤修訂標在原文）' : ''}：\n${red}` : '', s.zh ? `說明：${s.zh}` : '', ...(s.alt || []).map(a => '替代方案：' + a), `依據：${x.src}`].filter(Boolean).join('\n');
+    const text = [`【${SEVW[x.sev]}】${x.title}`, x.detail, x.cross || '', fav ? `立場：${fav}` : '', s.why ? `為什麼要改：${s.why}` : '', red ? `建議修改${opt.track ? '（已用追蹤修訂標在原文）' : ''}：\n${red}` : '', s.zh ? `說明：${s.zh}` : '', ...(s.alt || []).map(a => '替代方案：' + a), `依據：${x.src}`].filter(Boolean).join('\n');
     const id = nid++;
     comments.push(`<w:comment w:id="${id}" w:author="${XESC(opt.author)}" w:date="${date}" w:initials="審">${text.split('\n').map(l => `<w:p><w:r><w:t xml:space="preserve">${XESC(l)}</w:t></w:r></w:p>`).join('')}</w:comment>`);
     P(b.pi).cs.push({ na: A ? A.a : 0, nb: A ? A.z : b.text.length, id, text: b.text }); nC++;
     if (opt.track) for (const e of s.edits || []) { const bt = r.blocks[e.i]; if (bt.pi == null) continue;
-      if (e.after) P(bt.pi).after.push(e.ins); else P(bt.pi).ch.push({ na: e.a, nb: e.z, ins: e.ins, id: nid++, text: bt.text }); }
+      if (e.after) P(bt.pi).after.push(e); else P(bt.pi).ch.push({ na: e.a, nb: e.z, ins: e.ins, id: nid++, text: bt.text }); }
   }
   let k = -1; const meta = { author: opt.author, date };
   doc = doc.replace(PARA_RE, (whole, inner) => { k++; const ops = byPi[k]; if (!ops || inner == null) return whole;
@@ -1153,9 +1167,11 @@ async function exportReview(buf, r, opt, JSZip) {
     const ch = []; if (ok) for (const o of ops.ch.sort((p, q) => p.na - q.na)) { const a = o.na >= nm.n.length ? nm.raw.length : R2(o.na), b = o.nb >= nm.n.length ? nm.raw.length : (o.nb > o.na ? R2(o.nb - 1) + 1 : a); if (ch.some(c => a < c.b && b > c.a)) continue; ch.push({ a, b, ins: o.ins, id: o.id }); }
     nT += ch.length;
     let res = open + pPr + markPara(body, { cs, ch }, meta) + '</w:p>';
-    for (const t of ops.after) { for (const line of t.split('\n')) { const id = nid++; nT++;
-      res += `<w:p><w:pPr><w:rPr><w:ins w:id="${nid++}" w:author="${XESC(opt.author)}" w:date="${date}"/></w:rPr></w:pPr><w:ins w:id="${id}" w:author="${XESC(opt.author)}" w:date="${date}"><w:r>${/^Article \d+\./.test(line) ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${XT(line)}</w:t></w:r></w:ins></w:p>`; } }
+    const f0 = (body.match(/<w:r(?:\s[^>]*)?>\s*<w:rPr>([\s\S]*?)<\/w:rPr>/) || [])[1] || '', keep = (f0.match(/<w:(?:rFonts|sz|szCs|color|lang)\b[^>]*\/>/g) || []).join(''), pk = (pPr.match(/<w:(?:spacing|jc)\b[^>]*\/>/g) || []).join('');
+    for (const t of ops.after.sort((p, q) => (p.seq || 0) - (q.seq || 0)).map(e => e.ins)) { for (const line of t.split('\n')) { const id = nid++; nT++;
+      res += `<w:p><w:pPr>${pk}<w:rPr><w:ins w:id="${nid++}" w:author="${XESC(opt.author)}" w:date="${date}"/></w:rPr></w:pPr><w:ins w:id="${id}" w:author="${XESC(opt.author)}" w:date="${date}"><w:r>${(b => b || keep ? `<w:rPr>${(keep.match(/<w:rFonts[^>]*>/) || [''])[0]}${b}${keep.replace(/<w:rFonts[^>]*>/, '')}</w:rPr>` : '')(/^Article \d+\.|^第.{1,4}條/.test(line) ? '<w:b/>' : '')}<w:t xml:space="preserve">${XT(line)}</w:t></w:r></w:ins></w:p>`; } }
     return res; });
+  { let q = 1e6; doc = doc.replace(/<w:(?:ins|del)\b[^>]*>/g, t => t.replace(/w:id="\d+"/, () => `w:id="${++q}"`)); } // 修訂編號全文不重複
   cx = cx.replace(/<\/w:comments>\s*$/, comments.join('') + '</w:comments>');
   z.file('word/document.xml', doc); z.file('word/comments.xml', cx);
   if (!cf) {

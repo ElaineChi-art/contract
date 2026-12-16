@@ -15,8 +15,8 @@
     ['cond', '條件', /\b(provided,? however,?|provided that|subject to|on condition that|if|unless|in the event that)\b/gi],
     ['ovr', '凌駕', /\b(notwithstanding|except as (?:expressly )?provided|for the avoidance of doubt)\b/gi],
   ];
-  const favTxt = (x, me) => { const f = x.sug && x.sug.fav; if (!f) return ''; if (!me) return `目前條文對 ${f} 有利`; return f === me ? `對我方（${me}）有利，對方可能要求修改` : `對 ${f} 有利、對我方不利，建議修改`; };
-  const good = (x, me) => me && x.sug && x.sug.fav === me;
+  const favTxt = (x, me) => { const f = x.sug && x.sug.fav; if (!f || f === me && !x.good) return ''; if (!me) return `目前條文對 ${f} 有利`; return x.good ? `對我方（${me}）有利，對方可能要求修改` : `對 ${f} 有利、對我方不利，建議修改`; };
+  const good = x => !!x.good;
   const sevCls = (x, me) => good(x, me) ? 'g' : SEVC[sevI(x.sev)];
   const isWide = () => innerWidth >= 1000;
   const LAWS = () => window.LAWS || {};
@@ -44,7 +44,8 @@
       if (an.length) cls.push('an', sevCls(an[0].x, ctx.me));
       if (del) cls.push('dl');
       if (lc) cls.push('lg', lc.c); if (pt) cls.push('pt', 'p' + ctx.ps.indexOf(pt.w)); if (dt && !pt) cls.push('dt');
-      const marks = act.filter(l => l.k === 'an' && l.a === p).map(l => `<sup class="cn ${sevCls(l.x, ctx.me)}" data-rk="${l.x.id}">${ctx.num[l.x.id]}</sup>`).join('');
+      const ms = act.filter(l => l.k === 'an' && l.a === p).sort((u, v) => ctx.num[u.x.id] - ctx.num[v.x.id]); // 同一句有好幾則時只放一個號碼，避免擠在一起
+      const marks = ms.length ? `<sup class="cn ${sevCls(ms.slice().sort((u, v) => sevI(u.x.sev) - sevI(v.x.sev))[0].x, ctx.me)}" data-rk="${ms[0].x.id}">${ctx.num[ms[0].x.id]}${ms.length > 1 ? '–' + ctx.num[ms[ms.length - 1].x.id] : ''}</sup>` : '';
       const attrs = (an.length ? ` data-rk="${an[0].x.id}"` : '') + (lc ? ` data-l="${lc.lab}"` : '') + (dt && !pt ? ` data-def="${esc(dt.w)}"` : '');
       o += marks + (cls.length ? `<span class="${cls.join(' ')}"${attrs}>${esc(t.slice(p, q))}</span>` : esc(t.slice(p, q)));
     }
@@ -67,14 +68,11 @@
     if (!open) return `<div class="cm ${sev} ${st[x.id] ? 'done' : ''}" id="cm-${x.id}" data-cm="${x.id}">${head}${s.zh ? `<div class="cz">${esc(s.zh)}</div>` : ''}</div>`;
     const laws = (x.laws || []).filter(k => LAWS()[k]);
     return `<div class="cm open ${sev} ${st[x.id] ? 'done' : ''}" id="cm-${x.id}" data-cm="${x.id}">${head}
-      <div class="cr"><em>風險</em>${esc(x.detail)}</div>
-      ${f ? `<div class="cr"><em>立場</em>${esc(f)}</div>` : ''}
-      ${s.why ? `<div class="cr"><em>為什麼要改</em>${esc(s.why)}</div>` : ''}
-      ${s.edits && s.edits.length ? `<div class="cr"><em>建議修改</em><span class="lg2"><del>刪除</del> <ins>新增</ins></span></div>${redHtml(x, r)}` : ''}
-      ${s.zh ? `<div class="cr"><em>說明</em>${esc(s.zh)}</div>` : ''}
-      ${(s.alt || []).map(a => `<div class="alt">替代方案：${esc(a)}</div>`).join('')}
-      ${laws.length ? `<div class="cr"><em>法條</em>${laws.map(k => `<button class="lawc" data-law="${k}">${esc(lawName(k))}</button>`).join('')}</div>` : ''}
-      <div class="src2">依據：${esc(x.src)}${s.edits && s.edits.length ? '；建議文字為固定範本，[__] 請自行填入。' : ''}</div>
+      <div class="cr">${esc(x.detail + (x.cross || ''))}</div>
+      ${s.edits && s.edits.length && !g ? `<div class="crh">建議修改</div>${redHtml(x, r)}` : ''}
+      ${s.zh && !g ? `<div class="cr">${esc(s.zh)}</div>` : ''}
+      ${g ? `<div class="cr">${esc(f)}</div>` : ''}
+      <details class="dt2 in"><summary>理由與依據</summary>${s.why ? `<div class="cr">${esc(s.why)}</div>` : ''}${f && !g ? `<div class="cr">${esc(f)}</div>` : ''}${(s.alt || []).map(a => `<div class="cr">替代方案：${esc(a)}</div>`).join('')}${laws.length ? `<div class="cr">${laws.map(k => `<button class="lawc" data-law="${k}">${esc(lawName(k))}</button>`).join('')}</div>` : ''}<div class="src2">依據：${esc(x.src)}${s.edits && s.edits.length ? '；建議文字為固定範本，[__] 請自行填入。' : ''}</div></details>
       <div class="ca">${s.edits && s.edits.some(e => e.ins) ? `<button data-cp="${x.id}">複製建議文字</button>` : ''}${(x.fix || []).length ? `<button data-fix="${x.id}">課程範本</button>` : ''}${x.where.filter(i => i !== (x.anchor || {}).i).slice(0, 3).map(i => `<button data-jump="${i}">看 ${esc(r.blocks[i].ref || '相關段落')}</button>`).join('')}<button class="st ${st[x.id] || ''}" data-st2="${x.id}">${st[x.id] === 'done' ? '✓ 已處理' : st[x.id] === 'na' ? '不適用' : '標記已處理'}</button></div></div>`;
   }
 
@@ -95,7 +93,7 @@
   const mtRun = texts => new Promise(ok => { const id = ++MT.n; MT.cb[id] = ok; mtWorker().postMessage({ type: 'tr', id, texts }); });
   function mtBarHtml() {
     if (!LS.get('zhon', true)) return '';
-    if (MT.st === 'off') return `<div class="mtbar"><b>中文對照</b>在這台裝置上翻譯，契約文字不會送出。第一次要下載翻譯模型約 115 MB（建議用 Wi-Fi），之後離線也能用。<button data-act="mtgo">下載並翻譯</button></div>`;
+    if (MT.st === 'off') return DOC && DOC.r.zhDoc ? '' : `<div class="mtbar thin"><button data-act="mtgo" class="ln">開啟中文對照</button>（第一次下載 115 MB，在本機翻譯）</div>`;
     if (MT.st === 'loading') return `<div class="mtbar">下載翻譯模型 ${MT.pct}%${MT.mb ? `（共 ${MT.mb} MB）` : ''}…只下載模型，契約文字不會送出。<i style="width:${MT.pct}%"></i></div>`;
     if (MT.st === 'error') return `<div class="mtbar bad">翻譯模型載入失敗（${esc(MT.err || '')}）。<button data-act="mtgo">重試</button></div>`;
     if (MT.left) return `<div class="mtbar thin">本機翻譯中，剩 ${MT.left} 句（先翻畫面上的段落）</div>`;
@@ -143,14 +141,14 @@
     if (CTX && CTX.doc === DOC) return CTX;
     const r = DOC.r, ps = r.parties || [];
     const anchorBy = {}, editsBy = {}, num = {};
-    r.issues.forEach(x => { if (x.anchor) (anchorBy[x.anchor.i] = anchorBy[x.anchor.i] || []).push(x);
-      ((x.sug && x.sug.edits) || []).forEach(e => (editsBy[e.i] = editsBy[e.i] || []).push(Object.assign({ x }, e))); });
-    const order = [...r.issues].sort((p, q) => ((p.anchor || {}).i ?? 1e9) - ((q.anchor || {}).i ?? 1e9) || ((p.anchor || {}).a || 0) - ((q.anchor || {}).a || 0));
+    r.issues.forEach(x => { if (x.anchor && !x.good) (anchorBy[x.anchor.i] = anchorBy[x.anchor.i] || []).push(x);
+      (x.good ? [] : (x.sug && x.sug.edits) || []).forEach(e => (editsBy[e.i] = editsBy[e.i] || []).push(Object.assign({ x }, e))); });
+    const order = [...r.issues].sort((p, q) => (!!p.good - !!q.good) || ((p.anchor || {}).i ?? 1e9) - ((q.anchor || {}).i ?? 1e9) || ((p.anchor || {}).a || 0) - ((q.anchor || {}).a || 0));
     order.forEach((x, k) => num[x.id] = k + 1);
     const terms = Object.keys(r.defs).filter(t => t.length > 1).sort((a, b) => b.length - a.length);
     const others = terms.filter(t => !ps.includes(t));
     const prot = [...new Set([...ps, ...terms])].filter(t => /[A-Z]/.test(t)).sort((a, b) => b.length - a.length);
-    CTX = { doc: DOC, ps, anchorBy, editsBy, num, order: order.map(x => x.id), terms, me: LS.get('me:' + DOC.id, null), cur: null, zp: new Set(), src: {},
+    CTX = { doc: DOC, ps, anchorBy, editsBy, num, order: order.filter(x => !x.good).map(x => x.id), terms, me: DOC.me || null, cur: null, zp: new Set(), src: {},
       pre: ps.length ? new RegExp('(?<![A-Za-z])(' + ps.map(reEsc).join('|') + ')(?![A-Za-z])', 'g') : null,
       dre: others.length ? new RegExp('(?<![A-Za-z])(' + others.map(reEsc).join('|') + ')(?![A-Za-z])', 'g') : null,
       protRe: prot.length ? new RegExp('(?<![A-Za-z])(' + prot.map(reEsc).join('|') + ')(?![A-Za-z])', 'g') : null,
@@ -160,16 +158,16 @@
 
   /* ---------- 畫面 ---------- */
   T.rev = () => {
+    if (DOC.mk && LS.get('mkon', true)) return MKV();
     const r = DOC.r, c = ctxOf();
     const st = LS.get('st:' + DOC.id, {});
     const zhAll = LS.get('zhon', true); c.lc = LS.get('lcon', false); c.red = LS.get('redon2', false);
     const wide = isWide();
     let h = '';
     for (const b of r.blocks) {
-      const cms = wide ? (c.anchorBy[b.i] || []).slice().sort((p, q) => c.num[p.id] - c.num[q.id]) : [];
-      const side = `<div class="mg">${cms.map(x => cardHtml(x, r, c, st, c.cur === x.id)).join('')}</div>`;
-      const after = c.red ? (c.editsBy[b.i] || []).filter(e => e.after) : [];
-      const afterH = after.map(e => `<div class="rc"><span class="ref"></span><div class="rb newp">${e.ins.split('\n').map(l => `<ins class="sg" data-rk="${e.x.id}">${esc(l)}</ins>`).join('<br>')}</div><div class="mg"></div></div>`).join('');
+      const side = '';
+      const after = c.red ? (c.editsBy[b.i] || []).filter(e => e.after).sort((p, q) => (p.seq || 0) - (q.seq || 0)) : [];
+      const afterH = after.map(e => `<div class="rc"><span class="ref"></span><div class="rb newp">${e.ins.split('\n').map(l => `<ins class="sg" data-rk="${e.x.id}">${esc(l)}</ins>`).join('<br>')}</div></div>`).join('');
       const S = b.kind === 'head' ? [[0, b.text.length]] : sentences(b.text);
       const zhOn = zhAll !== c.zp.has(b.i);
       const canZh = S.some(([a, z]) => needZh(b.text.slice(a, z)));
@@ -185,40 +183,42 @@
       const body = S.map(([a, z]) => paint(b.text, a, z, lay, c)).join(' ');
       h += `<div class="rc ${c.lc ? '' : 'nolc'} ${b.joinPrev ? 'jp' : ''}" id="b${b.i}"><span class="ref"><span class="lb">${esc(b.label || '')}</span>${tg}</span><div class="rb"><div class="tx">${body}</div>${zh}</div>${side}</div>${afterH}`;
     }
-    const cnt = [0, 0, 0, 0]; r.issues.forEach(x => cnt[sevI(x.sev)]++);
-    const me = c.me;
-    return `<div class="rvbar">
-      ${c.ps.length ? `<button class="chip ${me ? 'on' : ''}" data-act="mesheet">${me ? '我方：' + esc(me) : '選擇我方'} ▾</button>` : '<span></span>'}
-      <span class="rvsum">${r.issues.length} 則${cnt[0] ? `・<i class="d s0"></i>高 ${cnt[0]}` : ''}${cnt[1] ? `・<i class="d s1"></i>中 ${cnt[1]}` : ''}</span>
-      <button class="chip" data-act="view">顯示 ▾</button></div>
+    const mk = DOC.mk ? '<button class="chip on" data-act="mkon">看 Word 修訂</button>' : '';
+    return `${DOC.ocr ? '<div class="ocrw">這份是掃描檔，文字由這台裝置辨識，可能有錯字；引用前請核對原檔。</div>' : ''}
+      <div class="rvbar"><span class="rvsum">${c.order.length} 則提醒，點有底色的句子</span>${mk}<button class="chip" data-act="view">顯示</button></div>
       <div id="mtbar">${mtBarHtml()}</div>
-      <div class="rdoc ${wide ? 'withm' : ''}">${h}</div>
-      <div class="src">${zhAll ? '中文為本機機器翻譯，僅供閱讀參考（翻的是原文，不含建議修改）。<br>' : ''}風險與建議修改由規則比對原文產生（固定範本，不用 AI 生成），可能漏抓或誤報，以原文與律師判斷為準。</div>
-      <div class="rvnav" id="rvnav">${navHtml()}</div>`;
+      <div class="rwrap"><div class="rdoc">${h}</div><aside class="rpane" id="rpane">${paneHtml()}</aside></div>
+      <div class="src">${zhAll && MT.st !== 'off' ? '中文為本機機器翻譯，只供閱讀參考。<br>' : ''}提醒與修改文字由規則產生，沒有使用 AI，請以原文與你的判斷為準。</div>
+      <div class="rvnav w" id="rvnav">${navHtml()}</div>`;
   };
+  const listRow = (x, c) => `<button class="rk2" data-rk="${x.id}"><i class="d ${x.good ? 'sg' : SEVC[sevI(x.sev)]}"></i><span><b>${esc(x.title)}</b></span></button>`;
+  // 右側：沒選時列出高風險，選了只顯示那一則
+  function paneHtml() { const c = CTX, r = DOC.r, x = c.cur && r.issues.find(y => y.id === c.cur);
+    if (!x) { const hi = r.issues.filter(y => y.sev === '高' && !y.good); return `<h5>${hi.length ? `先看這 ${hi.length} 則高風險` : '沒有高風險'}</h5><p class="ph">點一則，或直接點左邊有底色的句子。</p>${hi.map(y => listRow(y, c)).join('')}`; }
+    const k = c.order.indexOf(x.id); return `<div class="pn"><button data-act="prev" aria-label="上一則">‹</button><span>${k < 0 ? '對我方有利' : `${k + 1} / ${c.order.length}`}</span><button data-act="next" aria-label="下一則">›</button><button data-act="plist">清單</button></div>${cardHtml(x, r, c, LS.get('st:' + DOC.id, {}), true)}`; }
+  const pane = () => { const p = document.getElementById('rpane'); if (p) { p.innerHTML = paneHtml(); p.scrollTop = 0; } };
   function navHtml() {
     const c = CTX; if (!c || !DOC) return '';
-    const ids = c.order, k = c.cur ? ids.indexOf(c.cur) : -1, x = k >= 0 ? DOC.r.issues.find(y => y.id === c.cur) : null;
+    const ids = c.order, k = c.cur ? ids.indexOf(c.cur) : -1, x = c.cur ? DOC.r.issues.find(y => y.id === c.cur) : null;
     return `<button data-act="prev" aria-label="上一則">‹</button><button class="mid" data-act="${x ? 'opencur' : 'next'}">${x ? `<span class="cn ${sevCls(x, c.me)}">${c.num[x.id]}</span><b>${esc(x.title)}</b>` : `<b>從第 1 則開始看（共 ${ids.length} 則）</b>`}</button><button data-act="next" aria-label="下一則">›</button>`;
   }
   const rerender = () => { const y = scrollY; $('#tab').innerHTML = T.rev(); bind(); scrollTo(0, y); translate(); };
   function setCur(id, how) {
-    const c = ctxOf(), prev = c.cur; c.cur = id;
-    const st = LS.get('st:' + DOC.id, {}), r = DOC.r;
+    const c = ctxOf(); c.cur = id;
+    const r = DOC.r;
     document.querySelectorAll('.an.hot,.cn.hot').forEach(e => e.classList.remove('hot'));
     document.querySelectorAll(`.an[data-rk="${id}"],sup.cn[data-rk="${id}"]`).forEach(e => e.classList.add('hot'));
-    if (isWide()) { for (const p of [prev, id]) { if (!p) continue; const el = document.getElementById('cm-' + p); const x = r.issues.find(y => y.id === p); if (el && x) el.outerHTML = cardHtml(x, r, c, st, p === id); } }
+    pane();
     const nav = document.getElementById('rvnav'); if (nav) nav.innerHTML = navHtml();
     const x = r.issues.find(y => y.id === id); if (!x) return;
     const tgt = document.querySelector(`sup.cn[data-rk="${id}"]`) || (x.anchor && document.getElementById('b' + x.anchor.i));
     if (how !== 'tap' && tgt) tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (isWide()) { const el = document.getElementById('cm-' + id); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
   }
   function openCard(id) {
     const r = DOC.r, c = ctxOf(), x = r.issues.find(y => y.id === id); if (!x) return;
     const k = c.order.indexOf(id);
     sheet(`<div class="ic">${cardHtml(x, r, c, LS.get('st:' + DOC.id, {}), true)}
-      <div class="a"><button data-act="sprev" ${k <= 0 ? 'disabled' : ''}>‹ 上一則</button>${x.anchor ? `<button data-act="showsrc" data-i="${x.anchor.i}">看原文 ${esc(r.blocks[x.anchor.i].ref || '')}</button>` : ''}<button data-act="snext" ${k >= c.order.length - 1 ? 'disabled' : ''}>下一則 ›</button></div></div>`);
+      <div class="a"><button data-act="sprev" ${k <= 0 ? 'disabled' : ''}>‹ 上一則</button>${x.anchor ? `<button data-act="showsrc" data-i="${x.anchor.i}">看原文 ${esc(r.blocks[x.anchor.i].ref || '')}</button>` : ''}<button data-act="snext" ${k >= c.order.length - 1 ? 'disabled' : ''}>下一則 ›</button></div></div>`); document.getElementById('sheet').classList.add('half'); document.getElementById('mask').classList.add('clear');
   }
   function lawSheet(k) {
     const l = LAWS()[k]; if (!l) return;
@@ -250,20 +250,22 @@
 
   // 事件
   document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-act="zhretry"],[data-st2],[data-cp],[data-rk],[data-cm],[data-me],[data-zp],[data-law],[data-vset],[data-act="view"],[data-act="mesheet"],[data-act="prev"],[data-act="next"],[data-act="opencur"],[data-act="sprev"],[data-act="snext"],[data-act="showsrc"],[data-act="mtgo"]'); if (!t) return;
+    const t = e.target.closest('[data-act="zhretry"],[data-st2],[data-cp],[data-rk],[data-cm],[data-me],[data-zp],[data-law],[data-vset],[data-act="view"],[data-act="mesheet"],[data-act="prev"],[data-act="next"],[data-act="opencur"],[data-act="sprev"],[data-act="snext"],[data-act="showsrc"],[data-act="mtgo"],[data-act="plist"],[data-act="mkon"]'); if (!t) return;
     if (e.target.closest('[data-jump],[data-fix]') && !t.matches('[data-jump],[data-fix]')) return;
-    if (!DOC) return;
+    if (!DOC || VIEW !== 'doc') return;
     const d = t.dataset; e.stopPropagation();
     const c = ctxOf();
     if (d.act === 'zhretry') { document.querySelectorAll('.zs.fail').forEach(el => { el.textContent = '…'; el.classList.remove('fail'); el.classList.add('wait'); delete el.dataset.act }); translate(); }
     else if (d.st2) { const st = LS.get('st:' + DOC.id, {}); st[d.st2] = !st[d.st2] ? 'done' : st[d.st2] === 'done' ? 'na' : undefined; if (!st[d.st2]) delete st[d.st2]; LS.set('st:' + DOC.id, st); const x = DOC.r.issues.find(y => y.id === d.st2); document.querySelectorAll('#cm-' + d.st2).forEach(el => { el.outerHTML = cardHtml(x, DOC.r, c, st, true); }); }
     else if (d.cp) { const x = DOC.r.issues.find(y => y.id === d.cp); const txt = x.sug.edits.filter(e2 => e2.ins).map(e2 => e2.ins.trim()).join('\n\n'); try { await navigator.clipboard.writeText(txt); toast('已複製建議文字') } catch (_) { toast('無法複製') } }
     else if (d.law) lawSheet(d.law);
-    else if (d.rk) { const from = e.target.closest('#sheet') || TAB !== 'rev' ? 'nav' : 'tap'; if (TAB !== 'rev') { TAB = 'rev'; LS.set('tab2', TAB); render(); } closeSheet(); setCur(d.rk, from); if (!isWide()) setTimeout(() => openCard(d.rk), from === 'nav' ? 500 : 0); }
-    else if (d.cm) { if (c.cur === d.cm) { c.cur = null; const x = DOC.r.issues.find(y => y.id === d.cm); const el = document.getElementById('cm-' + d.cm); if (el) el.outerHTML = cardHtml(x, DOC.r, c, LS.get('st:' + DOC.id, {}), false); document.querySelectorAll('.an.hot').forEach(e2 => e2.classList.remove('hot')); const nav = document.getElementById('rvnav'); if (nav) nav.innerHTML = navHtml(); } else setCur(d.cm, 'card'); }
-    else if (d.me != null) { LS.set('me:' + DOC.id, d.me || null); c.me = d.me || null; closeSheet(); rerender(); }
+    else if (d.rk) { const from = e.target.closest('#sheet') || TAB !== 'rev' ? 'nav' : 'tap'; if (TAB !== 'rev' || (DOC.mk && LS.get('mkon', true))) { TAB = 'rev'; LS.set('mkon', false); render(); } closeSheet(); setCur(d.rk, from); if (!isWide()) setTimeout(() => openCard(d.rk), from === 'nav' ? 500 : 0); }
+    else if (d.act === 'plist') { c.cur = null; document.querySelectorAll('.an.hot,.cn.hot').forEach(x => x.classList.remove('hot')); pane(); }
+    else if (d.act === 'mkon') { LS.set('mkon', true); render(); scrollTo(0, 0); }
+    else if (d.cm) { if (!0) return; if (c.cur === d.cm) { c.cur = null; const x = DOC.r.issues.find(y => y.id === d.cm); const el = document.getElementById('cm-' + d.cm); if (el) el.outerHTML = cardHtml(x, DOC.r, c, LS.get('st:' + DOC.id, {}), false); document.querySelectorAll('.an.hot').forEach(e2 => e2.classList.remove('hot')); const nav = document.getElementById('rvnav'); if (nav) nav.innerHTML = navHtml(); } else setCur(d.cm, 'card'); }
+    else if (d.me != null) { DOC.me = d.me || null; closeSheet(); refresh(); render(); }
     else if (d.zp) { const i = +d.zp; c.zp.has(i) ? c.zp.delete(i) : c.zp.add(i); if (MT.st === 'off' && LS.get('zhon', true) === c.zp.has(i)) { /* 關閉 */ } rerender(); if (MT.st === 'off' && (LS.get('zhon', true) !== c.zp.has(i))) toast('先在上方「下載並翻譯」下載本機翻譯模型'); }
-    else if (d.vset) { LS.set(d.vset, !LS.get(d.vset, d.vset === 'zhon')); viewSheet(); rerender(); }
+    else if (d.vset) { LS.set(d.vset, !LS.get(d.vset, d.vset === 'zhon')); viewSheet(); if (TAB === 'rev') rerender(); }
     else if (d.act === 'view') viewSheet();
     else if (d.act === 'mesheet') meSheet();
     else if (d.act === 'mtgo') { LS.set('mtok', true); MT.st = 'loading'; MT.pct = 0; mtBar(); mtWorker().postMessage({ type: 'load' }); rerender(); }
@@ -275,5 +277,28 @@
   }, true);
   addEventListener('scroll', () => { if (TAB === 'rev' && MT.st !== 'off' && !MT.busy && document.querySelector('.zs.wait')) { clearTimeout(MT.t); MT.t = setTimeout(translate, 300); } }, { passive: true });
   let lastW = isWide(); addEventListener('resize', () => { if (DOC && TAB === 'rev' && isWide() !== lastW) { lastW = isWide(); rerender(); } });
+  /* ---------- Word 修訂與批註：一次看一則 ---------- */
+  const MK = { cur: null, who: null, mode: 'mark' };
+  const mkList = () => DOC.mk.comments.filter(c => (!MK.who || c.author === MK.who) && c.text);
+  function MKV() { const m = DOC.mk; if (MK.doc !== DOC) Object.assign(MK, { doc: DOC, cur: null, mode: 'mark', who: m.authors.length > 1 ? Object.entries(m.comments.reduce((a, c) => (a[c.author] = (a[c.author] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0][0] : null });
+    const ls = mkList(), no = Object.fromEntries(ls.map((c, k) => [c.id, k + 1])), by = Object.fromEntries(m.comments.map(c => [c.id, c]));
+    const body = m.paras.map(p => { if (MK.mode === 'new' && p.segs.every(s => s.k === '-' || s.k === 'c') && p.segs.some(s => s.k === '-') || MK.mode === 'old' && p.segs.every(s => s.k === '+' || s.k === 'c') && p.segs.some(s => s.k === '+')) return '';
+      const x = p.segs.map(s => { if (s.k === 'c') return no[s.id] && MK.mode === 'mark' ? `<sup class="ck3 ${MK.cur === s.id ? 'hot' : ''}" data-ck3="${s.id}">${no[s.id]}</sup>` : ''; if (MK.mode === 'new' && s.k === '-' || MK.mode === 'old' && s.k === '+') return ''; const t = esc(s.t); let v = MK.mode !== 'mark' || s.k === '=' ? t : s.k === '+' ? `<ins>${t}</ins>` : `<del>${t}</del>`; const id = MK.mode === 'mark' && (s.c || []).filter(i => no[i]).pop(); return id ? `<span class="cc ${MK.cur === id ? 'hot' : ''}" data-ck3="${id}">${v}</span>` : v; }).join('');
+      return x.trim() ? `<div class="mkp ${p.head ? 'hd' : ''} ${p.center ? 'ct' : ''}">${p.label ? `<span class="lb">${esc(p.label)}</span>` : ''}${x}</div>` : ''; }).join(''); void by;
+    return `<div class="rvbar mkb"><div class="s3">${[['mark', '修訂'], ['new', '定稿'], ['old', '原稿']].map(([k, t]) => `<button data-mkm="${k}" class="${MK.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${m.authors.length > 1 ? `<button class="chip" data-mkw="1">${MK.who ? esc(MK.who) : '所有人'} ▾</button>` : ''}<button class="chip" data-mkoff="1">本工具提醒</button></div>
+      <div class="rwrap"><div class="rdoc">${body}</div><aside class="rpane" id="rpane">${mkPane()}</aside></div><div class="rvnav w" id="rvnav">${mkNav()}</div>`; }
+  const mkCard = () => { const ls = mkList(), k = ls.findIndex(c => c.id === MK.cur), c = ls[k]; return c ? `<div class="ct2"><div class="who">${esc(c.author)}${c.date ? '・' + esc(c.date) : ''}</div><div class="tx2">${esc(c.text)}</div></div>` : ''; };
+  function mkPane() { const ls = mkList(), k = ls.findIndex(c => c.id === MK.cur); return k < 0 ? `<h5>批註 ${ls.length} 則</h5><p class="ph">原檔另有 ${DOC.mk.ins} 處新增、${DOC.mk.del} 處刪除。</p><p class="ph">點左邊的號碼，或從第一則開始看。</p><div class="ab"><button data-mkgo="1">從第 1 則開始</button></div>` : `<div class="pn"><button data-mkgo="-1" aria-label="上一則">‹</button><span>${k + 1} / ${ls.length}</span><button data-mkgo="1" aria-label="下一則">›</button></div>${mkCard()}`; }
+  const mkNav = () => { const ls = mkList(), k = ls.findIndex(c => c.id === MK.cur); return `<button data-mkgo="-1" aria-label="上一則">‹</button><button class="mid" data-mkgo="${k < 0 ? 1 : 0}"><b>${k < 0 ? `從第 1 則批註開始（共 ${ls.length} 則）` : `${k + 1} / ${ls.length}　${esc(ls[k].text.slice(0, 24))}`}</b></button><button data-mkgo="1" aria-label="下一則">›</button>`; };
+  function mkSet(id, scroll) { MK.cur = id; document.querySelectorAll('.cc.hot,.ck3.hot').forEach(e => e.classList.remove('hot')); const es = document.querySelectorAll(`[data-ck3="${id}"]`); es.forEach(e => e.classList.add('hot')); document.getElementById('rpane').innerHTML = mkPane(); document.getElementById('rvnav').innerHTML = mkNav();
+    if (scroll && es[0]) { const y = es[0].getBoundingClientRect().top + scrollY - (isWide() ? innerHeight * .35 : 130); scrollTo({ top: y, behavior: 'smooth' }); }
+    if (!isWide()) { const ls = mkList(), k = ls.findIndex(c => c.id === id); sheet(`<div class="ic" style="padding-top:6px">${mkCard()}<div class="a"><button data-mkgo="-1" ${k <= 0 ? 'disabled' : ''}>‹ 上一則</button><button data-mkgo="1" ${k >= ls.length - 1 ? 'disabled' : ''}>下一則 ›</button></div></div>`); document.getElementById('sheet').classList.add('half'); document.getElementById('mask').classList.add('clear'); } }
+  document.addEventListener('click', e => { const t = e.target.closest('[data-ck3],[data-mkgo],[data-mkm],[data-mkw],[data-mkp],[data-mkoff]'); if (!t || !DOC || !DOC.mk) return; const d = t.dataset;
+    if (d.ck3) mkSet(d.ck3); else if (d.mkgo) { const ls = mkList(); let k = ls.findIndex(c => c.id === MK.cur) + +d.mkgo; if (k < 0 || k >= ls.length) return toast(k < 0 ? '已經是第一則' : '已經是最後一則'); mkSet(ls[k].id, true); }
+    else if (d.mkm) { MK.mode = d.mkm; render(); } else if (d.mkoff) { LS.set('mkon', false); render(); scrollTo(0, 0); }
+    else if (d.mkw) sheet(`<h3>看誰的批註</h3><div class="card">${[null, ...DOC.mk.authors].map(a => `<button class="vrow" data-mkp="${esc(a || '')}"><span><b>${a ? esc(a) : '所有人'}</b><small>${DOC.mk.comments.filter(c => !a || c.author === a).length} 則</small></span><i class="rd ${MK.who === a ? 'on' : ''}"></i></button>`).join('')}</div>`);
+    else if (d.mkp != null) { MK.who = d.mkp || null; MK.cur = null; closeSheet(); render(); } });
+
   window.RV = { translate, card: openCard, focus: id => setCur(id, 'nav'), reset: () => { CTX = null }, fixNotes: () => {} };
 })();
