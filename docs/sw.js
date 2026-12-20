@@ -1,4 +1,4 @@
-const V='cr-v10',SHELL=['./','index.html','engine.js','more.js','reader.js','case.js','laws.js','mt-worker.js','manifest.json','icon180.png','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
+const V='cr-v11',SHELL=['./','index.html','engine.js','more.js','reader.js','case.js','laws.js','mt-worker.js','manifest.json','icon180.png','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
 // 只快取本站與程式庫 CDN；翻譯模型由翻譯程式自己的快取管理（不重複存）。這個網站不會把契約內容送出去。
 const OK=u=>u.origin===location.origin||/^(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)$/.test(u.hostname);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

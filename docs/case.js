@@ -65,7 +65,7 @@ function HOME() {
       ${n.length > 1 ? `<div class="fa">${k ? `<button data-main="${k}">改為主要審閱</button>` : ''}<button data-rm="${k}">移除</button></div>` : `<div class="fa"><button data-rm="${k}">移除</button></div>`}</div></div>`; }).join('')}
     <button class="addf" data-act="open">${n.length ? '＋ 再加一份對照' : '選擇檔案'}<small>${n.length ? '例如其他區域的經銷合約' : 'Word、PDF（掃描檔也可以）、文字檔，可一次選多份'}</small></button></div>
   <div class="lb2">要求<small>選填</small></div>
-  <textarea class="paste req" id="req" placeholder="把客戶的信或主管的指示貼在這裡。&#10;例如：1. 整體風險是否妥適？ 2. 標題改成…是否合理？">${esc(NEW.req)}</textarea>
+  <textarea class="paste req" id="req" aria-label="要求（選填）" placeholder="把客戶的信或主管的指示貼在這裡。&#10;例如：1. 整體風險是否妥適？ 2. 標題改成…是否合理？">${esc(NEW.req)}</textarea>
   <button class="btn" data-act="go" ${n.length ? '' : 'disabled'}>開始審閱</button>
   <button class="btn txt" data-go="paste">沒有檔案，直接貼契約文字</button>
   <div id="recent"></div>
@@ -144,7 +144,7 @@ document.addEventListener('click', async e => { const t = e.target.closest('[dat
   else if (d.di) { DI = +d.di; DOC = CASE.docs[DI]; window.RV && RV.reset(); render(); }
   else if (d.src) { const [a, b] = d.src.split(':'); go(+a); TAB = 'rev'; LS.set('mkon', false); render(); jump(+b); }
   else if (d.iss) { const k = d.iss.indexOf(':'); go(+d.iss.slice(0, k)); TAB = 'rev'; LS.set('mkon', false); render(); RV.focus(d.iss.slice(k + 1)); }
-  else if (d.act === 'reqsheet') sheet(`<h3>要求</h3><textarea class="paste req" id="req2" style="background:var(--fill)">${esc(CASE.req)}</textarea><button class="btn" data-act="reqsave">重新回答</button>`);
+  else if (d.act === 'reqsheet') sheet(`<h3>要求</h3><textarea class="paste req" id="req2" aria-label="要求" style="background:var(--fill)">${esc(CASE.req)}</textarea><button class="btn" data-act="reqsave">重新回答</button>`);
   else if (d.act === 'reqsave') { CASE.req = $('#req2').value.trim(); closeSheet(); refresh(); TAB = 'sum'; render(); }
 });
 function go(k) { if (k !== DI) { DI = k; DOC = CASE.docs[k]; RV.reset(); } }
