@@ -346,7 +346,7 @@ function bind(){
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-jump],[data-def]');if(!t)return;const d=t.dataset;
   if(d.close){closeSheet()}
   else if(d.act==='open'){$('#file').click()}
-  else if(d.act==='paste'){const v=$('#ptxt').value;if(v.trim().length<100){toast('內容太短');return}const x=prep({name:'貼上的契約',kind:'text',buf:null,me:null,paras:CR.textParas(v)});NEW.docs.push(x);VIEW='home';render()}
+  else if(d.act==='paste'){const v=$('#ptxt').value;if(v.trim().length<100){toast('內容太短：至少要貼 100 字的契約全文（目前 '+v.trim().length+' 字），條號請保留在每段開頭');return}const x=prep({name:'貼上的契約',kind:'text',buf:null,me:null,paras:CR.textParas(v)});NEW.docs.push(x);VIEW='home';render()}
   else if(d.act==='clear'){if(confirm('清除這台裝置上的審閱紀錄？')){Object.keys(localStorage).filter(k=>/^cr_(recent|st:|me:|zh3:|ck:|cksel:)/.test(k)).forEach(k=>localStorage.removeItem(k));await DB.run('readwrite',s=>s.clear());render()}}
   else if(d.act==='export'){exportMenu()}
   else if(d.xp){exportDoc(d.xp)}
@@ -364,7 +364,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 </script>
 <script src="laws.js?v=9"></script>
 <script src="reader.js?v=9"></script>
-<script src="case.js?v=10"></script>
+<script src="case.js?v=11"></script>
 <script>loadLib();render();</script>
 </body>
 </html>

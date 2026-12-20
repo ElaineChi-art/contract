@@ -37,7 +37,7 @@ async function readFile(f) {
 }
 async function loadMarks(d) { const z = await JSZip.loadAsync(d.buf.slice(0)); const g = async n => z.file(n) ? z.file(n).async('string') : ''; const doc = await g('word/document.xml'); if (!/<w:(?:ins|del|commentReference)\b/.test(doc)) { d.mk = null; return; } const m = CRX.readMarkup(doc, await g('word/comments.xml'), d.paras); d.mk = m.ins || m.del || m.comments.length ? m : null; }
 async function addFiles(list) {
-  busy(true); for (const f of list) { try { step('讀取 ' + f.name); const d = await readFile(f); prep(d); NEW.docs.push(d); } catch (e) { console.error(e); toast(`「${f.name}」讀不到：${e.message}`); } } busy(false); step('分析中…');
+  busy(true); for (const f of list) { try { step('讀取 ' + f.name); const d = await readFile(f); prep(d); NEW.docs.push(d); } catch (e) { console.error(e); toast(`「${f.name}」讀不到。請確認是 Word（.docx）、PDF 或文字檔，且沒有加密碼；也可以改用「直接貼契約文字」`); } } busy(false); step('分析中…');
   guessSide(NEW.docs); if (VIEW !== 'home') { VIEW = 'home'; } render();
 }
 function prep(d) { d.r = CRX.analyze(d.paras, { ocr: !!d.ocr, me: d.me }); d.id = (d.name + '|' + d.paras.length + '|' + ((d.paras[1] || d.paras[0] || {}).text || '').slice(0, 30)).replace(/\s/g, ''); return d; }
