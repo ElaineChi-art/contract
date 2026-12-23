@@ -1147,11 +1147,12 @@ async function exportReview(buf, r, opt, JSZip) {
     const s = x.sug || { edits: [] };
     const fav = s.fav ? (opt.me ? (s.fav === opt.me ? `對我方（${opt.me}）有利；對方可能要求修改` : `對 ${s.fav} 有利，對我方不利`) : `目前條文對 ${s.fav} 有利`) : '';
     const red = (s.edits || []).map(e => { const bt = r.blocks[e.i]; if (e.after) return `新增：${e.ins}`; const d = bt.text.slice(e.a, e.z).trim(); return `${bt.ref ? bt.ref + '：' : ''}${d ? `刪除「${d}」` : ''}${d && e.ins.trim() ? '，' : ''}${e.ins.trim() ? `${d ? '改為' : '增加'}「${e.ins.trim()}」` : ''}`; }).join('\n');
-    const text = [`【${SEVW[x.sev]}】${x.title}`, x.detail, x.cross || '', fav ? `立場：${fav}` : '', s.why ? `為什麼要改：${s.why}` : '', red ? `建議修改${opt.track ? '（已用追蹤修訂標在原文）' : ''}：\n${red}` : '', s.zh ? `說明：${s.zh}` : '', ...(s.alt || []).map(a => '替代方案：' + a), `依據：${x.src}`].filter(Boolean).join('\n');
+    const tr = opt.track && !x.noTrack;
+    const text = [`【${SEVW[x.sev]}】${x.title}`, x.decision || '', x.detail, x.cross || '', fav ? `立場：${fav}` : '', s.why ? `為什麼要改：${s.why}` : '', red ? `建議修改${tr ? '（已用追蹤修訂標在原文）' : opt.track ? '（未套用，供參考）' : ''}：\n${red}` : '', s.zh ? `說明：${s.zh}` : '', ...(s.alt || []).map(a => '替代方案：' + a), `依據：${x.src}`, ...(x.basisLines || [])].filter(Boolean).join('\n');
     const id = nid++;
     comments.push(`<w:comment w:id="${id}" w:author="${XESC(opt.author)}" w:date="${date}" w:initials="審">${text.split('\n').map(l => `<w:p><w:r><w:t xml:space="preserve">${XESC(l)}</w:t></w:r></w:p>`).join('')}</w:comment>`);
     P(b.pi).cs.push({ na: A ? A.a : 0, nb: A ? A.z : b.text.length, id, text: b.text }); nC++;
-    if (opt.track) for (const e of s.edits || []) { const bt = r.blocks[e.i]; if (bt.pi == null) continue;
+    if (tr) for (const e of s.edits || []) { const bt = r.blocks[e.i]; if (bt.pi == null) continue;
       if (e.after) P(bt.pi).after.push(e); else P(bt.pi).ch.push({ na: e.a, nb: e.z, ins: e.ins, id: nid++, text: bt.text }); }
   }
   let k = -1; const meta = { author: opt.author, date };
@@ -1160,11 +1161,12 @@ async function exportReview(buf, r, opt, JSZip) {
     const pm = body.match(/^\s*<w:pPr>[\s\S]*?<\/w:pPr>/); if (pm) { pPr = pm[0]; body = body.slice(pm[0].length); }
     const nm = normMap(runModel(body));
     const want = ops.cs.concat(ops.ch)[0] ? (ops.cs.concat(ops.ch)[0].text) : nm.n;
-    const ok = nm.n === want;
-    const R2 = x => nm.map[Math.min(x, nm.map.length - 1)];
-    const cs = ops.cs.map(o => ok ? { a: R2(o.na), b: o.nb >= nm.n.length ? nm.raw.length : R2(o.nb - 1) + 1, id: o.id } : { a: 0, b: nm.raw.length, id: o.id });
+    // 文字檔轉成的 Word：段落開頭多了條號（1.1、(a)、一、），引擎的段落文字是去掉條號後的部分
+    const off = nm.n === want ? 0 : want && nm.n.endsWith(want) ? nm.n.length - want.length : -1, ok = off >= 0;
+    const R2 = x => nm.map[Math.min(x + off, nm.map.length - 1)];
+    const cs = ops.cs.map(o => ok ? { a: R2(o.na), b: o.nb + off >= nm.n.length ? nm.raw.length : R2(o.nb - 1) + 1, id: o.id } : { a: 0, b: nm.raw.length, id: o.id });
     // 修訂不可重疊
-    const ch = []; if (ok) for (const o of ops.ch.sort((p, q) => p.na - q.na)) { const a = o.na >= nm.n.length ? nm.raw.length : R2(o.na), b = o.nb >= nm.n.length ? nm.raw.length : (o.nb > o.na ? R2(o.nb - 1) + 1 : a); if (ch.some(c => a < c.b && b > c.a)) continue; ch.push({ a, b, ins: o.ins, id: o.id }); }
+    const ch = []; if (ok) for (const o of ops.ch.sort((p, q) => p.na - q.na)) { const a = o.na + off >= nm.n.length ? nm.raw.length : R2(o.na), b = o.nb + off >= nm.n.length ? nm.raw.length : (o.nb > o.na ? R2(o.nb - 1) + 1 : a); if (ch.some(c => a < c.b && b > c.a)) continue; ch.push({ a, b, ins: o.ins, id: o.id }); }
     nT += ch.length;
     let res = open + pPr + markPara(body, { cs, ch }, meta) + '</w:p>';
     const f0 = (body.match(/<w:r(?:\s[^>]*)?>\s*<w:rPr>([\s\S]*?)<\/w:rPr>/) || [])[1] || '', keep = (f0.match(/<w:(?:rFonts|sz|szCs|color|lang)\b[^>]*\/>/g) || []).join(''), pk = (pPr.match(/<w:(?:spacing|jc)\b[^>]*\/>/g) || []).join('');

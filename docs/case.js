@@ -40,7 +40,7 @@ async function addFiles(list) {
   busy(true); for (const f of list) { try { step('讀取 ' + f.name); const d = await readFile(f); prep(d); NEW.docs.push(d); } catch (e) { console.error(e); toast(`「${f.name}」讀不到。請確認是 Word（.docx）、PDF 或文字檔，且沒有加密碼；也可以改用「直接貼契約文字」`); } } busy(false); step('分析中…');
   guessSide(NEW.docs); if (VIEW !== 'home') { VIEW = 'home'; } render();
 }
-function prep(d) { d.r = CRX.analyze(d.paras, { ocr: !!d.ocr, me: d.me }); d.id = (d.name + '|' + d.paras.length + '|' + ((d.paras[1] || d.paras[0] || {}).text || '').slice(0, 30)).replace(/\s/g, ''); return d; }
+function prep(d) { if (d.kind !== 'docx') d.paras.forEach((p, k) => { p.pi = k; }); d.v4 = null; d._v4p = null; d._v4err = null; d.r = CRX.analyze(d.paras, { ocr: !!d.ocr, me: d.me }); d.id = (d.name + '|' + d.paras.length + '|' + ((d.paras[1] || d.paras[0] || {}).text || '').slice(0, 30)).replace(/\s/g, ''); return d; }
 // 我方在每一份契約裡是誰：第一份選定後，其他份先猜同一個角色（賣方／買方）或同名公司
 function guessSide(docs) { const m = docs[0]; if (!m) return; const p0 = m.r.pinfo.find(p => p.term === m.me); if (!p0) return; docs.slice(1).forEach(d => { if (d.me) return; const p = d.r.pinfo.find(p => p.name && p0.name && p.name === p0.name) || d.r.pinfo.find(p => p.role && p.role === p0.role); if (p) d.me = p.term; }); }
 function build(docs, req, o = {}) {
@@ -48,7 +48,7 @@ function build(docs, req, o = {}) {
   const cmp = docs.length > 1 ? CRX.compare(docs) : null; const ans = CRX.answer(req, docs, cmp);
   return { id: o.id || 'c' + Date.now(), at: o.at || Date.now(), req, docs, cmp, ans };
 }
-function openCase(c, tab) { CASE = c; DI = 0; DOC = c.docs[0]; window.RV && RV.reset(); VIEW = 'doc'; TAB = tab || (DOC.mk && DOC.mk.comments.length > 3 && !c.req ? 'rev' : 'sum'); LS.set('mkon', !!DOC.mk); render(); scrollTo(0, 0); }
+function openCase(c, tab) { CASE = c; DI = 0; DOC = c.docs[0]; window.RV && RV.reset(); VIEW = 'doc'; TAB = tab || (c.req ? 'sum' : DOC.mk && DOC.mk.comments.length > 3 ? 'rev' : 'desk'); window.DESK && DESK.reset(); LS.set('mkon', !!DOC.mk); render(); scrollTo(0, 0); }
 function refresh() { const c = build(CASE.docs, CASE.req, CASE); Object.assign(CASE, c); window.RV && RV.reset(); saveCase(); }
 /** 單一契約（課程範本、舊紀錄）仍可直接打開 */
 function setDoc(d) { prep(d); const c = build([d], ''); c.temp = !!d.temp; openCase(c); if (!c.temp) saveCase(); }
@@ -83,7 +83,7 @@ async function drawRecent() {
 
 /* ---------- 結果 ---------- */
 function DOCV() {
-  const tabs = [['sum', '結論'], ['rev', '契約'], ['risk', '風險'], ...(CASE.docs.length > 1 ? [['cmp', '比對']] : []), ['more', '更多']], sub = { tbl: 1, chk: 1, ck: 1 };
+  const tabs = [['desk', '審約台'], ['sum', '結論'], ['rev', '契約'], ['risk', '風險'], ...(CASE.docs.length > 1 ? [['cmp', '比對']] : []), ['more', '更多']], sub = { tbl: 1, chk: 1, ck: 1 };
   const pick = CASE.docs.length > 1 && /^(?:rev|risk|tbl|chk|ck)$/.test(TAB) ? `<div class="fsel">${CASE.docs.map((d, k) => `<button class="${k === DI ? 'on' : ''}" data-di="${k}">${esc(d.short)}</button>`).join('')}</div>` : '';
   return frame(DOC.name, `<div class="seg">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${TAB === k || k === 'more' && sub[TAB] ? 'on' : ''}">${t}</button>`).join('')}</div>${pick}<div id="tab">${T[TAB]()}</div>`, { back: true, quiet: true, right: '<button class="r" data-act="export">匯出</button>' });
 }
@@ -98,6 +98,7 @@ T.sum = () => CASE.ans.map((a, k) => `<section class="an2"><div class="qn">${CAS
     ${a.quotes.length ? `<details class="dt2 in"><summary>引用的原文（${a.quotes.length}）</summary>${a.quotes.map(qbox).join('')}</details>` : ''}
     ${a.laws && a.laws.length ? `<details class="dt2 in"><summary>參考法源（${a.laws.length}）</summary><ul class="pts">${a.laws.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}
     <div class="ab">${a.cross ? '<button data-tab="cmp">看兩約比對</button>' : ''}${a.issues.length ? `<button data-iss="${a.issues[0].d}:${a.issues[0].id}">到契約看修改文字（${a.issues.length} 則）</button>` : ''}</div></section>`).join('') + `<div class="src">由規則比對原文產生，沒有使用 AI。寄出前請核對原文與法源；外國法請由當地律師確認。</div>`;
+T.desk = () => window.DESK ? DESK.T() : '';
 T.risk = () => { const r = DOC.r, st = LS.get('st:' + DOC.id, {}), bad = r.issues.filter(x => !x.good), good = r.issues.filter(x => x.good);
   const li = x => `<button class="rk2 ${st[x.id] ? 'done' : ''}" data-rk="${x.id}"><i class="d s${x.good ? 'g' : SEVI(x.sev)}"></i><span><b>${esc(x.title)}</b><small>${esc((x.sug && x.sug.zh) || x.detail)}</small></span><em>${esc(x.anchor ? r.blocks[x.anchor.i].ref || '前言' : '')}</em></button>`;
   const g = SEVN.map(s => [s, bad.filter(x => x.sev === s)]).filter(x => x[1].length);

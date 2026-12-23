@@ -194,7 +194,7 @@ function side(r, me) {
 function analyze(paras, opt = {}) {
   const r = CR.review(paras, opt);
   // 附錄裡的段落：條號前加上附錄名稱，避免和本文條號混淆
-  { let ap = ''; for (const b of r.blocks) { if (b.appendix) ap = ((b.text.match(/^(?:APPENDIX|ANNEX|SCHEDULE|EXHIBIT)\s*[A-Z0-9]+|^(?:附件|附錄)\s*[A-Z0-9一二三四五六七八九十]*/i) || [b.ref])[0]).replace(/\s+/g, ' '); else if (b.kind === 'head' && b.art != null) ap = ''; else if (ap && !(b.ref || '').startsWith(ap)) b.ref = b.ref ? ap + ' 第' + b.ref + '點' : ap; } }
+  { let ap = ''; const body0 = r.blocks.findIndex(x => x.kind === 'para' && x.text.length > 80); for (const b of r.blocks) { if (b.appendix && b.i < body0) { ap = ''; continue; } if (b.appendix) ap = ((b.text.match(/^(?:APPENDIX|ANNEX|SCHEDULE|EXHIBIT)\s*[A-Z0-9]+|^(?:附件|附錄)\s*[A-Z0-9一二三四五六七八九十]*/i) || [b.ref])[0]).replace(/\s+/g, ' '); else if (b.kind === 'head' && b.art != null) ap = ''; else if (ap && !(b.ref || '').startsWith(ap)) b.ref = b.ref ? ap + ' 第' + b.ref + '點' : ap; } }
   r.pinfo = partyInfo(r); r.facts = facts(r);
   const ex = extra(r, opt);
   for (const x of ex) { const t = r.blocks[x.anchorI].text; const k = x.hits[0] ? t.indexOf(x.hits[0]) : -1; const [a, z] = k >= 0 ? CR.sentAt(t, k) : CR.sentences(t)[0] || [0, t.length]; x.anchor = { i: x.anchorI, a, z, text: t.slice(a, z) }; x.quote = x.anchor.text.slice(0, 220); }
