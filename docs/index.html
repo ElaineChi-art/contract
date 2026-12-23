@@ -7,16 +7,11 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="契約審閱">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="apple-touch-icon" href="icon180.png">
 <link rel="manifest" href="manifest.json">
 <title>契約審閱台</title>
-<link rel="stylesheet" href="desk.css?v=2">
 <style>
-:root{--segbg:#e3e3e8;--bg:#f2f2f7;--card:#fff;--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.2);--lab:#000;--lab2:rgba(60,60,67,.62);--lab3:rgba(60,60,67,.32);--sep:rgba(60,60,67,.16);--acc:#2f6bff;--ok:#1f9d55;--bad:#e5484d;--warn:#e8890c;--low:#c99a1a;--vio:#7e57c2;--hl:rgba(255,204,0,.28);--obl:#1d5fd6;--neg:#d22d33;--perm:#138a4a}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--segbg:#1f1f22;--bg:#000;--card:#1c1c1e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.36);--lab:#fff;--lab2:rgba(235,235,245,.62);--lab3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.55);--acc:#5b8cff;--hl:rgba(255,204,0,.22);--obl:#7aa7ff;--neg:#ff6b6f;--perm:#4fd18b}}
-:root[data-theme=dark]{--segbg:#1f1f22;--bg:#000;--card:#1c1c1e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.36);--lab:#fff;--lab2:rgba(235,235,245,.62);--lab3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.55);--acc:#5b8cff;--hl:rgba(255,204,0,.22);--obl:#7aa7ff;--neg:#ff6b6f;--perm:#4fd18b}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--lab);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
@@ -257,8 +252,9 @@ i.d{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;margin
 .mkp ins{color:#0b7a50;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}.mkp del{color:#c62828;text-decoration:line-through}.mkp .cc{background:rgba(255,190,0,.16);cursor:pointer}.mkp .cc.hot{background:rgba(255,190,0,.42)}
 sup.ck3{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin:0 2px;border-radius:9px;background:var(--fill2);color:var(--lab);font:600 11px/1 -apple-system,sans-serif;cursor:pointer;vertical-align:super}sup.ck3.hot{background:var(--acc);color:#fff}
 .ct2 .who{font-size:13px;color:var(--lab2);margin-bottom:8px}.ct2 .tx2{font-size:15.5px;line-height:1.75;white-space:pre-wrap}
-@media (prefers-color-scheme:dark){.mkp ins,ins.sg,.cm ins,.ic ins{color:#4fd18b}.mkp del,.dl,.cm del,.ic del{color:#ff7a7d}}
 </style>
+<link rel="stylesheet" href="tokens.css?v=1">
+<link rel="stylesheet" href="desk.css?v=3">
 </head>
 <body>
 <div id="app"></div>
@@ -281,7 +277,15 @@ const busy=on=>$('#busy').classList.toggle('on',on);
 let DOC=null, LIB=null, VIEW='home', TAB='sum';
 
 // ---------- 鑰匙與課程條款庫（加密） ----------
-document.addEventListener('click',e=>{if(!e.target.closest('[data-act="local"]'))return;sheet(`<h3>本機處理，檔案不會上傳</h3><div class="sp">・契約檔案在這台裝置的瀏覽器裡解析與審閱，不會送到任何伺服器。<br>・掃描檔在這台裝置上辨識文字：只下載辨識程式，圖片不會送出。<br>・中文對照用本機翻譯模型：第一次只下載模型檔（約 115 MB），契約文字不會送出。<br>・審約台的規則（行政院應記載／不得記載事項、CUAD 統計、標準條款）是公開資料，從本網站下載到這台裝置比對；比對在本機完成。<br>・網路只用來載入本網頁程式、規則檔、Word 解析程式庫與翻譯模型。頁面設有安全政策（CSP），限制只能連到這些網址。<br>・審閱紀錄與檔案存在這台裝置的瀏覽器；可在首頁「全部清除」。</div>`)});
+const APPV='v5（2026-12-23）';
+document.addEventListener('click',e=>{if(!e.target.closest('[data-act="local"]'))return;const v=window.DESK&&DESK.KB&&DESK.KB.idx,f=window.FINDER&&FINDER.impl;
+  const R=[['本站程式與畫面','elainechi-art.github.io（或本機）','開啟網頁時'],['審約規則與公開資料','本站 kb/*.json（行政院公告、CUAD 統計、標準條款）','開始審閱時'],['Word 解析程式庫 JSZip','cdnjs.cloudflare.com','開啟網頁時'],['PDF 解析程式 PDF.js','cdnjs.cloudflare.com','只在讀 PDF 時'],['文字辨識程式 Tesseract','cdn.jsdelivr.net','只在讀掃描檔時'],['本機翻譯模型','huggingface.co','只在開啟中文對照時']];
+  sheet(`<h3>資料安全</h3><div class="sp">契約在這台裝置的瀏覽器裡解析與審閱，不會送到任何伺服器；沒有帳號、沒有雲端儲存、沒有使用生成式 AI 服務。</div>
+  <div class="lb2">會發生的網路請求（都只是下載，沒有上傳）</div><div class="card"><table class="cpt"><tr><th>內容</th><th>來源</th><th>何時</th></tr>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>
+  <div class="sp">頁面設有安全政策（CSP），瀏覽器只允許連到上面這些網址。審閱決定、改寫與紀錄存在這台裝置的瀏覽器（IndexedDB／localStorage），可在首頁「全部清除」。</div>
+  <div class="lb2">版本</div><div class="card"><table class="cpt"><tr><th>審閱台</th><td>${APPV}</td></tr><tr><th>規則庫</th><td>${v?esc(v.kb_version)+'（contract-kb）':'開始審閱後載入'}</td></tr><tr><th>找條款</th><td>${f?esc(f.label+'・'+f.id):'—'}</td></tr></table></div>`)});
+document.addEventListener('click',e=>{const m=e.target.closest('[data-act="menu"]'),open=$$('.mn-p:not([hidden])');open.forEach(p=>{if(!m||p.previousElementSibling!==m){p.hidden=true;p.previousElementSibling.setAttribute('aria-expanded','false')}});if(m){const p=m.nextElementSibling;p.hidden=!p.hidden;m.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)p.querySelector('button').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.mn-p:not([hidden])').forEach(p=>{p.hidden=true;p.previousElementSibling.focus()})});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-unlock]');if(!b||!window.KeyUnlock)return;e.preventDefault();const k=await KeyUnlock.ask('契約審閱台');if(k){LS.set('k',k);location.reload()}});
 (function takeKey(){const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);if(m){LS.set('k',m[1]);history.replaceState(null,'',location.pathname+location.search)}})();
 async function loadLib(){if(LIB)return LIB;const k=LS.get('k',null);if(!k)return null;
@@ -299,7 +303,8 @@ async function pdfText(buf){await loadPdfJs();const pdf=await pdfjsLib.getDocume
     for(const it of tc.items){const y=it.transform?Math.round(it.transform[5]):null;if(lastY!=null&&y!=null&&Math.abs(y-lastY)>2){out+=line.trimEnd()+'\n';line=''}line+=it.str;if(it.hasEOL){out+=line.trimEnd()+'\n';line='';}lastY=y}
     out+=line+'\n\n'}return out}
 // ---------- 畫面 ----------
-function frame(title,body,o={}){return `<div class="nav">${o.back?`<button class="back" data-go="home"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>首頁</button>`:'<span class="r"></span>'}<div class="ttl">${o.big?'':esc(title)}</div>${o.right||'<span class="r"></span>'}</div>${o.big?`<div class="big">${esc(title)}</div>`:''}${o.quiet?'':'<button class="local" data-act="local"><svg width="11" height="13" viewBox="0 0 11 13"><rect x="1" y="5.5" width="9" height="7" rx="1.5" fill="currentColor"/><path d="M3 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>本機處理：檔案不會上傳</button>'}${body}`}
+const LOCK='<svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><rect x="1.5" y="5.5" width="9" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+function frame(title,body,o={}){return `<header class="tb"><button class="tb-brand" data-go="home" aria-label="契約審閱台首頁"><span class="tb-logo" aria-hidden="true">審</span><span class="tb-name">契約審閱台</span></button>${o.doc?`<span class="tb-sep" aria-hidden="true">/</span><span class="tb-doc" title="${esc(title)}">${esc(title)}</span>${o.status||''}`:o.crumb?`<span class="tb-sep" aria-hidden="true">/</span><span class="tb-doc">${esc(o.crumb)}</span>`:''}${o.tabs?`<nav class="tabs" role="tablist" aria-label="分頁">${o.tabs}</nav>`:''}<div class="tb-act">${o.right||''}<button class="tb-lock tb-hide" data-act="local">${LOCK}資料安全</button></div></header>${o.tabs?`<nav class="tabs tabs2" role="tablist" aria-label="分頁">${o.tabs}</nav>`:''}${body}`}
 function render(){if(VIEW==='doc'&&!CASE)VIEW='home';if(VIEW==='doc'&&(!T[TAB]||TAB==='cmp'&&CASE.docs.length<2))TAB='sum';document.body.classList.toggle('wide',VIEW==='doc'&&TAB==='rev');document.body.classList.toggle('deskw',VIEW==='doc'&&TAB==='desk');document.body.classList.toggle('mid',VIEW==='doc'&&TAB!=='rev'&&TAB!=='desk');$('#app').innerHTML=VIEW==='home'?HOME():VIEW==='paste'?PASTE():DOCV();bind();if(VIEW==='home')drawRecent();if(VIEW==='doc'&&TAB==='rev'&&window.RV){setTimeout(RV.translate,50);RV.fixNotes()}}
 
 const T={};
