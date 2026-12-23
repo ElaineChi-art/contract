@@ -888,7 +888,7 @@ function review(paras, opt = {}) {
       case 'renewal': s.zh = issues.some(y => y.rule === 'date_anchor' && y.where[0] === i0) ? '基準日的改法見「基準日不明」那一則；續約次數屬商業條件，確認是否符合預期即可。' : '確認續約次數、不續約通知期限的基準日（建議寫「本期屆滿前 [__] 日」）。'; s.why = '自動續約的通知期限錯過就被綁一年。'; break;
       case 'period_term': { const imm = x.where.find(i => /forthwith|immediately/i.test(TX(i))); const gen = x.where.find(i => /for any reason|in any event|in all cases/i.test(TX(i)));
         if (gen != null) { const m = TX(gen).match(/^The /); if (m) s.edits.push({ i: gen, a: 0, z: 4, ins: `Except where ${AG} expressly permits termination with immediate effect${imm != null ? ` (including under Article ${blocks[imm].ref})` : ''}, the ` }); } x.anchorI = imm != null ? imm : gen;
-        s.zh = '在「任何終止都要提前 60 天」前加上「除本約明定可立即終止者外」，消除與立即終止條款的衝突。'; s.why = '一方依立即終止條款終止時，另一方可主張適用較長的通知期間、終止不生效。'; break; }
+        s.zh = '在「終止須提前通知」的一般條文前加上「除本約明定可立即終止者外」，消除與立即終止條款的衝突。'; s.why = '一方依立即終止條款終止時，另一方可主張適用較長的通知期間、終止不生效。'; break; }
       case 'period_notice': s.zh = '不同事項的通知期間可以不同（例如移除產品 90 天、調價 60 天）；確認是刻意區分即可，不必統一。'; break;
       case 'supply': { const acc = x.where[1], sup = (TX(acc).match(/accepted by (?:the )?([A-Z]{3,})/) || [])[1] || SELLER, B = other(sup);
         s.edits.push(app(acc, `${thep(sup).replace(/^t/, 'T')} shall notify ${thep(B)} of its acceptance or rejection of each order within [five (5)] business days after receipt. Where production capacity is limited, ${thep(sup)} may allocate available ${PROD} among its customers on a fair and reasonable basis and shall not be liable for any shortfall so notified.`));
